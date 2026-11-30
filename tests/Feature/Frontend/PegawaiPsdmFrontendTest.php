@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature\Frontend;
+
+use Tests\TestCase;
+
+/**
+ * Verifikasi Sprint FE-3: Buku Induk, profil pegawai, dan alur PSDM
+ * (usulan → ACC → Surat Tugas → arsip sertifikat).
+ */
+class PegawaiPsdmFrontendTest extends TestCase
+{
+    /**
+     * Enam layar Pegawai & PSDM dirender tanpa galat.
+     */
+    public function test_all_six_pegawai_psdm_screens_render(): void
+    {
+        $paths = [
+            '/pegawai/buku-induk/hr_staff',
+            '/pegawai/9000001/profil/hr_staff',
+            '/psdm/pelatihan/hr_staff',
+            '/psdm/acc-pelatihan/executive',
+            '/psdm/surat-tugas/hr_staff',
+            '/psdm/arsip-sertifikat/hr_staff',
+        ];
+
+        foreach ($paths as $path) {
+            $this->get($path)->assertOk();
+        }
+    }
+
+    /**
+     * NIP yang tidak ada pada Buku Induk tidak membuka profil (anti enumeration).
+     */
+    public function test_unknown_nip_returns_not_found(): void
+    {
+        $this->get('/pegawai/9999999/profil/hr_staff')->assertNotFound();
+        $this->get('/pegawai/abc/profil/hr_staff')->assertNotFound();
+    }
+
+    /**
+     * Daftar Buku Induk memuat jumlah pegawai aktif dan tautan profil per NIP.
+     */
+    public function test_buku_induk_lists_active_employees_with_profile_links(): void
+    {
+        $response = $this->get('/pegawai/buku-induk/hr_staff');
+
+        $response->assertSee('3 / 200 Pegawai Aktif', escape: false);
+        $response->assertSee('/pegawai/9000001/profil/hr_staff', escape: false);
+        $response->assertSee('9000003', escape: false);
+    }
+
+    /**
+     * Filter golongan mempersempit hasil.
+     */
+    public function test_buku_induk_filter_narrows_rows(): void
+    {
+        $response = $this->get('/pegawai/buku-induk/hr_staff?golongan=1B');
+
+        $response->assertSee('Total 1 baris tersaring', escape: false);
+        $response->assertDontSee('9000002', escape: false);
+    }
+
+    /**
+     * Ukuran halaman di luar opsi baku dikembalikan ke 50.
+     */
+    public function test_page_size_is_clamped_to_allowed_options(): void
+    {
+        $this->get('/pegawai/buku-induk/hr_staff?per_page=1000')
+            ->assertSee('50 / halaman', escape: false);
+    }
+
+    /**
+     * Profil menampilkan PII tersamar; nilai penuh tidak muncul sebagai teks terlihat.
+     */
+    public function test_profile_masks_sensitive_identity_number(): void
+    {
+        $response = $this->get('/pegawai/9000001/profil/hr_staff');
+
+        $response->assertSee('IJZ-•••••-8912', escape: false);
+        $response->assertSee('Tampilkan (30 dtk)', escape: false);
+    }
+
+    /**
+     * Pegawai tanpa sertifikasi menampilkan state kosong, bukan tabel kosong.
+     */
+    public function test_profile_without_certification_shows_empty_state(): void
+    {
+        $this->get('/pegawai/9000002/profil/hr_staff')
+            ->assertSee('Belum ada sertifikasi tercatat', escape: false);
+    }
+
+    /**
+     * Usulan pelatihan menolak peserta di luar Buku Induk Aktif (RB-01).
+     */
+    public function test_training_proposal_rejects_unknown_participant(): void
+    {
+        $this->from('/psdm/pelatihan/hr_staff')
+            ->post('/psdm/pelatihan', [
+                'program' => 'Audit Kepatuhan Administrasi SDM',
+                'peserta' => ['9999999'],
+            ])
+            ->assertSessionHasErrors(['peserta.0' => 'Peserta harus berasal dari Buku Induk Aktif (RB-01).']);
+    }
+
+    /**
+     * Usulan valid diterima dan menampilkan notifikasi sukses.
+     */
+    public function test_valid_training_proposal_is_accepted(): void
+    {
+        $this->post('/psdm/pelatihan', [
+            'program' => 'Audit Kepatuhan Administrasi SDM',
+            'peserta' => ['9000001', '9000002'],
+            'role' => 'hr_staff',
+        ])
+            ->assertRedirect(route('psdm.pelatihan', ['role' => 'hr_staff']))
+            ->assertSessionHas('status');
+    }
+
+    /**
+     * Guard U-13 memblokir Surat Tugas selama usulan belum Di-ACC.
+     */
+    public function test_surat_tugas_is_blocked_while_proposal_not_approved(): void
+    {
+        $response = $this->get('/psdm/surat-tugas/hr_staff');
+
+        $response->assertSee('Blokir Surat Tugas (Guard U-13)', escape: false);
+        $response->assertSee('disabled', escape: false);
+    }
+
+    /**
+     * Dokumen ACC pelatihan terkunci setelah disahkan (U-12).
+     */
+    public function test_approved_training_plan_is_locked_document(): void
+    {
+        $response = $this->get('/psdm/acc-pelatihan/executive');
+
+        $response->assertSee('Penerbitan Surat Tugas terbuka (U-12)', escape: false);
+        $response->assertSee('id="doc-title"', escape: false);
+        $response->assertSee('Dok. 7', escape: false);
+    }
+
+    /**
+     * Arsip sertifikat menyatakan batasan berkas secara eksplisit.
+     */
+    public function test_certificate_archive_states_upload_constraints(): void
+    {
+        $response = $this->get('/psdm/arsip-sertifikat/hr_staff');
+
+        $response->assertSee('Maks. 5 MB', escape: false);
+        $response->assertSee('SERT-DEMO-001', escape: false);
+    }
+
+    /**
+     * Menu Pegawai & PSDM kini menjadi tautan aktif pada sidebar HRD.
+     */
+    public function test_hrd_sidebar_links_pegawai_and_psdm_screens(): void
+    {
+        $response = $this->get('/beranda/hr_staff');
+
+        $response->assertSee('/pegawai/buku-induk/hr_staff', escape: false);
+        $response->assertSee('/psdm/pelatihan/hr_staff', escape: false);
+    }
+}

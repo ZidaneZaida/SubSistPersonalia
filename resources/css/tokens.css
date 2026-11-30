@@ -1,0 +1,146 @@
+/*
+ * Design Tokens CSS Custom Properties — Subsistem Informasi Personalia PT ABC
+ * Sumber: resources/design/tokens.json (DTCG, Swiss / Documentary Functional, WCAG 2.2 AA)
+ */
+
+:root {
+  /* Primitive Colors */
+  --primitive-color-paper-0: #ffffff;
+  --primitive-color-paper-100: #f7f6f2;
+  --primitive-color-paper-200: #efede6;
+  --primitive-color-paper-300: #e5e2d9;
+
+  --primitive-color-ink-300: #c9c5bb;
+  --primitive-color-ink-500: #6b6862;
+  --primitive-color-ink-600: #4d4b47;
+  --primitive-color-ink-700: #3f3d39;
+  --primitive-color-ink-800: #2c2b29;
+  --primitive-color-ink-900: #161615;
+
+  --primitive-color-oxblood-50: #fbf1f2;
+  --primitive-color-oxblood-700: #8c1d24;
+  --primitive-color-oxblood-800: #6e141a;
+
+  --primitive-color-forest-50: #edf7f1;
+  --primitive-color-forest-700: #1b5e3c;
+
+  --primitive-color-ochre-50: #fdf6e9;
+  --primitive-color-ochre-700: #8a4b08;
+
+  --primitive-color-crimson-50: #fdf0f0;
+  --primitive-color-crimson-700: #a61c1c;
+
+  --primitive-color-steel-50: #eef5fa;
+  --primitive-color-steel-700: #1a4e73;
+
+  --primitive-color-focus-600: #005fcc;
+
+  /* Semantic Surface & Text Colors (Light Mode Only — ASM-09) */
+  --color-surface-canvas: var(--primitive-color-paper-100);
+  --color-surface-card: var(--primitive-color-paper-0);
+  --color-surface-subtle: var(--primitive-color-paper-200);
+  --color-surface-locked: var(--primitive-color-paper-300);
+
+  --color-text-primary: var(--primitive-color-ink-900);
+  --color-text-secondary: var(--primitive-color-ink-600);
+  --color-text-on-primary: var(--primitive-color-paper-0);
+
+  /* Brand & Borders */
+  --color-brand-primary: var(--primitive-color-oxblood-700);
+  --color-brand-primary-hover: var(--primitive-color-oxblood-800);
+  --color-brand-primary-subtle: var(--primitive-color-oxblood-50);
+
+  --color-border-default: var(--primitive-color-ink-300);
+  --color-border-strong: var(--primitive-color-ink-500);
+  --color-border-focus: var(--primitive-color-focus-600);
+
+  /* Semantic Status Colors */
+  --color-status-success-text: var(--primitive-color-forest-700);
+  --color-status-success-bg: var(--primitive-color-forest-50);
+  --color-status-warning-text: var(--primitive-color-ochre-700);
+  --color-status-warning-bg: var(--primitive-color-ochre-50);
+  --color-status-danger-text: var(--primitive-color-crimson-700);
+  --color-status-danger-bg: var(--primitive-color-crimson-50);
+  --color-status-info-text: var(--primitive-color-steel-700);
+  --color-status-info-bg: var(--primitive-color-steel-50);
+
+  /* Compensation Status Colors */
+  --color-compensation-draft-text: var(--primitive-color-ink-700);
+  --color-compensation-draft-bg: var(--primitive-color-paper-200);
+  --color-compensation-pending-text: var(--primitive-color-ochre-700);
+  --color-compensation-pending-bg: var(--primitive-color-ochre-50);
+  --color-compensation-approved-text: var(--primitive-color-forest-700);
+  --color-compensation-approved-bg: var(--primitive-color-forest-50);
+  --color-compensation-locked-text: var(--primitive-color-ink-800);
+  --color-compensation-locked-bg: var(--primitive-color-paper-300);
+
+  /* Typography */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Spacing & Radius */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  --border-width-thin: 1px;
+  --border-width-focus: 2px;
+  --border-width-accent: 3px;
+
+  --shadow-none: none;
+  --shadow-overlay: 0px 4px 12px 0px #16161524;
+
+  /* Layout & WCAG 2.2 AA Touch Target */
+  --size-touch-target-min: 44px;
+  --size-sidebar-width: 248px;
+  --size-topbar-height: 56px;
+}
+
+/* WCAG 2.2 AA Focus Visible & Skip Link */
+:focus-visible {
+  outline: var(--border-width-focus) solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--space-16);
+  z-index: 100;
+  padding: var(--space-8) var(--space-16);
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-on-primary);
+  border-radius: var(--radius-xs);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-16);
+}
+
+/* Documentary Print Rules (12 Dokumen Baku A4) */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #161615 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
