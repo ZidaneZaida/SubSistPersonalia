@@ -2,61 +2,56 @@
 
 namespace Tests\Feature\Frontend;
 
+use App\Support\Role;
+use Tests\Support\ActsAsRole;
 use Tests\TestCase;
 
 /**
- * Audit QA lintas sprint (Sprint FE-5): aksesibilitas dasar, keamanan render,
- * dan kepatuhan cakupan terhadap seluruh 25 layar DESIGN.md.
+ * Audit QA lintas sprint: aksesibilitas dasar, keamanan render, dan
+ * kepatuhan cakupan 25 layar DESIGN.md sesudah autentikasi nyata.
  */
 class CrossScreenAuditTest extends TestCase
 {
+    use ActsAsRole;
+
     /**
-     * Seluruh rute GET yang dibangun pada FE-0 s.d. FE-5.
+     * Pasangan peran ↔ layar yang sah, dipakai berulang pada audit.
      *
-     * @return list<string>
+     * @return list<array{0: Role, 1: string}>
      */
     private function screens(): array
     {
         return [
-            '/_styleguide',
-            '/login',
-            '/mfa/challenge',
-            '/beranda/hr_staff',
-            '/beranda/executive',
-            '/beranda/payroll_staff',
-            '/beranda/sys_admin',
-            '/beranda/employee',
-            '/akun/keamanan/hr_staff',
-            '/oprec',
-            '/oprec/LWK-901/lamar',
-            '/onboarding/lowongan/hr_staff',
-            '/onboarding/seleksi/hr_staff',
-            '/onboarding/laporan-seleksi/executive',
-            '/onboarding/sk-penerimaan/hr_staff',
-            '/onboarding/verifikasi/hr_staff',
-            '/pegawai/buku-induk/hr_staff',
-            '/pegawai/9000001/profil/hr_staff',
-            '/psdm/pelatihan/hr_staff',
-            '/psdm/acc-pelatihan/executive',
-            '/psdm/surat-tugas/hr_staff',
-            '/psdm/arsip-sertifikat/hr_staff',
-            '/kompensasi/referensi/hr_staff',
-            '/kompensasi/gaji-pokok/hr_staff',
-            '/kompensasi/draf-rekap/hr_staff',
-            '/kompensasi/acc-rekap/executive',
-            '/kompensasi/distribusi/payroll_staff',
-            '/governance/audit-log/sys_admin',
-            '/governance/pengguna/sys_admin',
+            [Role::HrStaff, '/beranda'],
+            [Role::HrStaff, '/akun/keamanan'],
+            [Role::HrStaff, '/onboarding/lowongan'],
+            [Role::HrStaff, '/onboarding/seleksi'],
+            [Role::HrStaff, '/onboarding/sk-penerimaan'],
+            [Role::HrStaff, '/onboarding/verifikasi'],
+            [Role::HrStaff, '/pegawai/buku-induk'],
+            [Role::HrStaff, '/pegawai/9000001/profil'],
+            [Role::HrStaff, '/psdm/pelatihan'],
+            [Role::HrStaff, '/psdm/surat-tugas'],
+            [Role::HrStaff, '/psdm/arsip-sertifikat'],
+            [Role::HrStaff, '/kompensasi/referensi'],
+            [Role::HrStaff, '/kompensasi/gaji-pokok'],
+            [Role::HrStaff, '/kompensasi/draf-rekap'],
+            [Role::Executive, '/onboarding/laporan-seleksi'],
+            [Role::Executive, '/psdm/acc-pelatihan'],
+            [Role::Executive, '/kompensasi/acc-rekap'],
+            [Role::SysAdmin, '/governance/audit-log'],
+            [Role::PayrollStaff, '/kompensasi/distribusi'],
+            [Role::SysAdmin, '/governance/pengguna'],
         ];
     }
 
     /**
-     * Setiap layar merespons 200 dan menghasilkan HTML lengkap dengan skip link.
+     * Setiap layar internal merender HTML lengkap dengan skip link & bahasa Indonesia.
      */
-    public function test_every_screen_renders_with_skip_link(): void
+    public function test_every_internal_screen_renders_with_skip_link(): void
     {
-        foreach ($this->screens() as $path) {
-            $response = $this->get($path);
+        foreach ($this->screens() as [$role, $path]) {
+            $response = $this->getAs($role, $path);
 
             $response->assertOk();
             $response->assertSee('Lewati ke konten utama', escape: false);
@@ -66,12 +61,69 @@ class CrossScreenAuditTest extends TestCase
     }
 
     /**
-     * Tidak ada layar yang berakhir pada galat server.
+     * Layar publik (landing, login, Oprec) juga memenuhi syarat dasar.
      */
-    public function test_no_screen_returns_server_error(): void
+    public function test_public_screens_render_with_skip_link(): void
     {
-        foreach ($this->screens() as $path) {
-            $this->assertLessThan(500, $this->get($path)->getStatusCode(), "Layar {$path} gagal dirender.");
+        foreach (['/', '/login', '/oprec', '/oprec/LWK-901/lamar'] as $path) {
+            $this->get($path)->assertOk()->assertSee('Lewati ke konten utama', escape: false);
         }
     }
 
+    /**
+     * Setiap form POST menyertakan token CSRF.
+     */
+    public function test_all_post_forms_include_csrf_token(): void
+    {
+        $this->get('/login')->assertSee('name="_token"', escape: false);
+        $this->get('/oprec/LWK-901/lamar')->assertSee('name="_token"', escape: false);
+
+        $forms = [
+            [Role::HrStaff, '/psdm/pelatihan'],
+            [Role::HrStaff, '/kompensasi/gaji-pokok'],
+            [Role::SysAdmin, '/governance/pengguna'],
+        ];
+
+        foreach ($forms as [$role, $path]) {
+            $this->getAs($role, $path)->assertSee('name="_token"', escape: false);
+        }
+    }
+
+    /**
+     * Unggahan berkas selalu menyatakan batas ukuran.
+     */
+    public function test_file_uploads_state_size_limit(): void
+    {
+        $this->get('/oprec/LWK-901/lamar')->assertSee('Maks. 5 MB', escape: false);
+        $this->getAs(Role::HrStaff, '/psdm/arsip-sertifikat')->assertSee('Maks. 5 MB', escape: false);
+    }
+
+    /**
+     * Verifikasi negatif: fitur di luar ruang lingkup PRD tidak muncul.
+     */
+    public function test_out_of_scope_features_are_absent(): void
+    {
+        $forbidden = ['Absensi', 'Lembur', 'PPh 21', 'BPJS', 'Transfer Bank', 'Reminder Sertifikasi'];
+
+        foreach ($this->screens() as [$role, $path]) {
+            $content = (string) $this->getAs($role, $path)->getContent();
+
+            foreach ($forbidden as $feature) {
+                $this->assertStringNotContainsString($feature, $content, "Fitur '{$feature}' muncul pada {$path}.");
+            }
+        }
+    }
+
+    /**
+     * Label tombol memakai kata kerja + objek; tidak ada "Submit"/"OK".
+     */
+    public function test_button_labels_avoid_generic_verbs(): void
+    {
+        foreach ($this->screens() as [$role, $path]) {
+            $content = (string) $this->getAs($role, $path)->getContent();
+
+            $this->assertStringNotContainsString('>Submit<', $content, "Label generik pada {$path}.");
+            $this->assertStringNotContainsString('>OK<', $content, "Label generik pada {$path}.");
+        }
+    }
+}

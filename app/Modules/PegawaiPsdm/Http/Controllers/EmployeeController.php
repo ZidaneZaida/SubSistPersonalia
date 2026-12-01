@@ -2,7 +2,6 @@
 
 namespace App\Modules\PegawaiPsdm\Http\Controllers;
 
-use App\Modules\Governance\Support\Navigation;
 use App\Modules\PegawaiPsdm\Support\DemoData;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,8 +18,10 @@ class EmployeeController
     /**
      * SCR-EMP-01 — daftar Buku Induk dengan filter dan paginasi 25/50/100/200.
      */
-    public function index(Request $request, string $role = 'hr_staff'): View
+    public function index(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         $perPage = $request->integer('per_page', 50);
         $perPage = in_array($perPage, [25, 50, 100, 200], true) ? $perPage : 50;
 
@@ -34,8 +35,8 @@ class EmployeeController
         }));
 
         return view('pegawai.buku-induk', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'rows' => $rows,
             'aktif' => count(array_filter($all, static fn (array $row): bool => $row['status'] === 'Aktif')),
             'perPage' => $perPage,
@@ -49,18 +50,20 @@ class EmployeeController
     /**
      * SCR-EMP-02 — profil Buku Induk satu pegawai. NIP tak dikenal → 404.
      */
-    public function show(string $nip, string $role = 'hr_staff'): View|Response
+    public function show(Request $request, string $nip): View|Response
     {
         $pegawai = DemoData::pegawaiByNip($nip);
 
         abort_if($pegawai === null, 404);
 
+        $role = $request->user()->roleEnum();
+
         return view('pegawai.detail', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'pegawai' => $pegawai,
             'sertifikasi' => DemoData::sertifikasi($nip),
-            'tabs' => self::tabs($nip, $role),
+            'tabs' => self::tabs($nip, $role->value),
         ]);
     }
 

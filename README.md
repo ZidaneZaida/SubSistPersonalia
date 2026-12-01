@@ -70,12 +70,52 @@ cp .env.example .env
 php artisan key:generate
 pnpm build
 
-# 3. Jalankan migrasi ke database personalia_dev
+# 3. Siapkan database + akun demo (khusus local/testing)
 php artisan migrate
+php artisan db:seed
 
 # 4. Jalankan server pengembangan lokal
 php artisan serve
 ```
+
+### Akun Demo (lingkungan `local` / `testing`)
+
+Seeder `DemoUserSeeder` membuat satu akun untuk setiap peran RBAC. Seluruh akun memakai sandi
+`Personalia#2026`. Peran berisiko tinggi wajib MFA, dan **kode TOTP saat ini ditampilkan langsung
+pada layar MFA** selama `APP_ENV` bukan `production`, sehingga pengujian tidak memerlukan perangkat
+autentikator.
+
+| Peran | Email | MFA |
+|---|---|---|
+| Bagian Personalia (HRD) | `hrd@pt-abc.test` | Wajib (kode tampil di layar) |
+| Pimpinan / Atasan | `pimpinan@pt-abc.test` | Wajib (kode tampil di layar) |
+| Bagian Penggajian | `penggajian@pt-abc.test` | Wajib (kode tampil di layar) |
+| Admin Sistem | `admin@pt-abc.test` | Wajib (kode tampil di layar) |
+| Pegawai | `pegawai@pt-abc.test` | Tidak wajib |
+| Calon Pegawai | `pelamar@pt-abc.test` | Tidak wajib |
+
+### Alur Masuk
+
+1. Buka `/` — landing page publik (tanpa harus login).
+2. Pilih **Masuk ke Sistem** → `/login`, isi email + sandi di atas.
+3. Peran wajib MFA diarahkan ke `/mfa/challenge`; salin kode 6 digit dari panel bantu lalu verifikasi.
+4. Peran tanpa MFA (Pegawai, Calon Pegawai) langsung masuk `/beranda`.
+
+### Alat Pengembangan
+
+| URL | Fungsi |
+|---|---|
+| `/_styleguide` | Galeri 24 komponen UI |
+| `/_dev/screens` | Indeks seluruh layar + tombol **Masuk sebagai** per peran |
+
+Keduanya hanya terdaftar saat `APP_ENV` bernilai `local` atau `testing`; pada `production`
+rute tersebut tidak pernah dibuat sehingga tidak dapat diakses sama sekali.
+
+### Perilaku Otorisasi
+
+Peran **tidak dibaca dari URL**. Setiap layar internal dilindungi middleware
+`auth`, `mfa.verified`, dan `role:<peran>` di server. Contoh: Bagian Penggajian yang mengetik
+`/kompensasi/draf-rekap` secara manual tetap menerima **403**, bukan halaman draf (guard `U-25`).
 
 Untuk pemeriksaan kualitas kode dan pengujian:
 
@@ -84,4 +124,5 @@ Untuk pemeriksaan kualitas kode dan pengujian:
 ./vendor/bin/phpstan analyse
 php artisan test
 ```
+
 

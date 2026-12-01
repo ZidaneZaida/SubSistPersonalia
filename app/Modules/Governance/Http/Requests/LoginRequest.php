@@ -28,8 +28,9 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'identity' => ['required', 'string', 'max:255'],
+            'identity' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:12', 'max:255'],
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -42,6 +43,7 @@ class LoginRequest extends FormRequest
     {
         return [
             'identity.required' => 'Identitas wajib diisi.',
+            'identity.email' => 'Identitas harus berupa alamat email perusahaan.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 12 karakter (OWASP ASVS L2).',
         ];

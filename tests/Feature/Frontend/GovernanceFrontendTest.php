@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Frontend;
 
+use App\Support\Role;
+use Tests\Support\ActsAsRole;
 use Tests\TestCase;
 
 /**
@@ -10,13 +12,15 @@ use Tests\TestCase;
  */
 class GovernanceFrontendTest extends TestCase
 {
+    use ActsAsRole;
+
     /**
      * Dua layar Governance dirender tanpa galat.
      */
     public function test_governance_screens_render(): void
     {
-        $this->get('/governance/audit-log/sys_admin')->assertOk();
-        $this->get('/governance/pengguna/sys_admin')->assertOk();
+        $this->getAs(Role::SysAdmin, '/governance/audit-log')->assertOk();
+        $this->getAs(Role::SysAdmin, '/governance/pengguna')->assertOk();
     }
 
     /**
@@ -24,7 +28,7 @@ class GovernanceFrontendTest extends TestCase
      */
     public function test_audit_log_is_declared_immutable(): void
     {
-        $response = $this->get('/governance/audit-log/sys_admin');
+        $response = $this->getAs(Role::SysAdmin, '/governance/audit-log');
 
         $response->assertSee('Log Audit Baca-Saja (Immutable)', escape: false);
         $response->assertSee('Append-Only / Immutable', escape: false);
@@ -37,7 +41,7 @@ class GovernanceFrontendTest extends TestCase
      */
     public function test_audit_log_does_not_expose_raw_pii(): void
     {
-        $response = $this->get('/governance/audit-log/sys_admin');
+        $response = $this->getAs(Role::SysAdmin, '/governance/audit-log');
 
         $response->assertSee('Klik Tampilkan PII', escape: false);
         $response->assertSee('Pegawai 9000001', escape: false);
@@ -49,7 +53,7 @@ class GovernanceFrontendTest extends TestCase
      */
     public function test_add_user_rejects_invalid_nip_and_role(): void
     {
-        $this->from('/governance/pengguna/sys_admin')
+        $this->actingAs($this->userWithRole(Role::SysAdmin))->withSession(['mfa_verified' => true])->from('/governance/pengguna')
             ->post('/governance/pengguna', ['nip' => '90', 'peran' => 'root'])
             ->assertSessionHasErrors([
                 'nip' => 'NIP harus terdiri dari 7 digit angka.',
@@ -62,12 +66,12 @@ class GovernanceFrontendTest extends TestCase
      */
     public function test_add_user_with_valid_input_is_accepted(): void
     {
-        $this->post('/governance/pengguna', [
+        $this->actingAs($this->userWithRole(Role::SysAdmin))->withSession(['mfa_verified' => true])->post('/governance/pengguna', [
             'nip' => '9000005',
             'peran' => 'hr_staff',
             'role' => 'sys_admin',
         ])
-            ->assertRedirect(route('governance.pengguna', ['role' => 'sys_admin']))
+            ->assertRedirect(route('governance.pengguna'))
             ->assertSessionHas('status');
     }
 }

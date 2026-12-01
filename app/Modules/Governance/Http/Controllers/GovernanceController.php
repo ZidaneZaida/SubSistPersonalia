@@ -3,7 +3,6 @@
 namespace App\Modules\Governance\Http\Controllers;
 
 use App\Modules\Governance\Support\AuditDemoData;
-use App\Modules\Governance\Support\Navigation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,11 +18,13 @@ class GovernanceController
     /**
      * SCR-GOV-01 — log audit & jejak akses PII (baca-saja).
      */
-    public function auditLog(string $role = 'sys_admin'): View
+    public function auditLog(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('governance.audit-log', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'events' => AuditDemoData::events(),
             'columns' => AuditDemoData::columns(),
         ]);
@@ -32,11 +33,13 @@ class GovernanceController
     /**
      * SCR-GOV-02 — manajemen akun internal & hak akses peran (RBAC).
      */
-    public function users(string $role = 'sys_admin'): View
+    public function users(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('governance.users', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'akun' => AuditDemoData::akun(),
             'peranOptions' => AuditDemoData::peranOptions(),
         ]);
@@ -58,7 +61,7 @@ class GovernanceController
         ]);
 
         return redirect()
-            ->route('governance.pengguna', ['role' => $request->input('role', 'sys_admin')])
+            ->route('governance.pengguna')
             ->with('status', 'Permintaan penambahan akun tercatat. Aktivasi akun & MFA berjalan pada Milestone M10.');
     }
 }

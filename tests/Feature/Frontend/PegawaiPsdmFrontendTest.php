@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Frontend;
 
+use App\Support\Role;
+use Tests\Support\ActsAsRole;
 use Tests\TestCase;
 
 /**
@@ -10,22 +12,24 @@ use Tests\TestCase;
  */
 class PegawaiPsdmFrontendTest extends TestCase
 {
+    use ActsAsRole;
+
     /**
      * Enam layar Pegawai & PSDM dirender tanpa galat.
      */
     public function test_all_six_pegawai_psdm_screens_render(): void
     {
-        $paths = [
-            '/pegawai/buku-induk/hr_staff',
-            '/pegawai/9000001/profil/hr_staff',
-            '/psdm/pelatihan/hr_staff',
-            '/psdm/acc-pelatihan/executive',
-            '/psdm/surat-tugas/hr_staff',
-            '/psdm/arsip-sertifikat/hr_staff',
+        $cases = [
+            [Role::HrStaff, '/pegawai/buku-induk'],
+            [Role::HrStaff, '/pegawai/9000001/profil'],
+            [Role::HrStaff, '/psdm/pelatihan'],
+            [Role::Executive, '/psdm/acc-pelatihan'],
+            [Role::HrStaff, '/psdm/surat-tugas'],
+            [Role::HrStaff, '/psdm/arsip-sertifikat'],
         ];
 
-        foreach ($paths as $path) {
-            $this->get($path)->assertOk();
+        foreach ($cases as [$role, $path]) {
+            $this->getAs($role, $path)->assertOk();
         }
     }
 
@@ -34,8 +38,8 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_unknown_nip_returns_not_found(): void
     {
-        $this->get('/pegawai/9999999/profil/hr_staff')->assertNotFound();
-        $this->get('/pegawai/abc/profil/hr_staff')->assertNotFound();
+        $this->getAs(Role::HrStaff, '/pegawai/9999999/profil')->assertNotFound();
+        $this->getAs(Role::HrStaff, '/pegawai/abc/profil')->assertNotFound();
     }
 
     /**
@@ -43,10 +47,10 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_buku_induk_lists_active_employees_with_profile_links(): void
     {
-        $response = $this->get('/pegawai/buku-induk/hr_staff');
+        $response = $this->getAs(Role::HrStaff, '/pegawai/buku-induk');
 
         $response->assertSee('3 / 200 Pegawai Aktif', escape: false);
-        $response->assertSee('/pegawai/9000001/profil/hr_staff', escape: false);
+        $response->assertSee('/pegawai/9000001/profil', escape: false);
         $response->assertSee('9000003', escape: false);
     }
 
@@ -55,7 +59,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_buku_induk_filter_narrows_rows(): void
     {
-        $response = $this->get('/pegawai/buku-induk/hr_staff?golongan=1B');
+        $response = $this->getAs(Role::HrStaff, '/pegawai/buku-induk?golongan=1B');
 
         $response->assertSee('Total 1 baris tersaring', escape: false);
         $response->assertDontSee('9000002', escape: false);
@@ -66,7 +70,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_page_size_is_clamped_to_allowed_options(): void
     {
-        $this->get('/pegawai/buku-induk/hr_staff?per_page=1000')
+        $this->getAs(Role::HrStaff, '/pegawai/buku-induk?per_page=1000')
             ->assertSee('50 / halaman', escape: false);
     }
 
@@ -75,7 +79,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_profile_masks_sensitive_identity_number(): void
     {
-        $response = $this->get('/pegawai/9000001/profil/hr_staff');
+        $response = $this->getAs(Role::HrStaff, '/pegawai/9000001/profil');
 
         $response->assertSee('IJZ-•••••-8912', escape: false);
         $response->assertSee('Tampilkan (30 dtk)', escape: false);
@@ -86,7 +90,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_profile_without_certification_shows_empty_state(): void
     {
-        $this->get('/pegawai/9000002/profil/hr_staff')
+        $this->getAs(Role::HrStaff, '/pegawai/9000002/profil')
             ->assertSee('Belum ada sertifikasi tercatat', escape: false);
     }
 
@@ -95,7 +99,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_training_proposal_rejects_unknown_participant(): void
     {
-        $this->from('/psdm/pelatihan/hr_staff')
+        $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->from('/psdm/pelatihan')
             ->post('/psdm/pelatihan', [
                 'program' => 'Audit Kepatuhan Administrasi SDM',
                 'peserta' => ['9999999'],
@@ -108,12 +112,12 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_valid_training_proposal_is_accepted(): void
     {
-        $this->post('/psdm/pelatihan', [
+        $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->post('/psdm/pelatihan', [
             'program' => 'Audit Kepatuhan Administrasi SDM',
             'peserta' => ['9000001', '9000002'],
             'role' => 'hr_staff',
         ])
-            ->assertRedirect(route('psdm.pelatihan', ['role' => 'hr_staff']))
+            ->assertRedirect(route('psdm.pelatihan'))
             ->assertSessionHas('status');
     }
 
@@ -122,7 +126,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_surat_tugas_is_blocked_while_proposal_not_approved(): void
     {
-        $response = $this->get('/psdm/surat-tugas/hr_staff');
+        $response = $this->getAs(Role::HrStaff, '/psdm/surat-tugas');
 
         $response->assertSee('Blokir Surat Tugas (Guard U-13)', escape: false);
         $response->assertSee('disabled', escape: false);
@@ -133,7 +137,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_approved_training_plan_is_locked_document(): void
     {
-        $response = $this->get('/psdm/acc-pelatihan/executive');
+        $response = $this->getAs(Role::Executive, '/psdm/acc-pelatihan');
 
         $response->assertSee('Penerbitan Surat Tugas terbuka (U-12)', escape: false);
         $response->assertSee('id="doc-title"', escape: false);
@@ -145,7 +149,7 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_certificate_archive_states_upload_constraints(): void
     {
-        $response = $this->get('/psdm/arsip-sertifikat/hr_staff');
+        $response = $this->getAs(Role::HrStaff, '/psdm/arsip-sertifikat');
 
         $response->assertSee('Maks. 5 MB', escape: false);
         $response->assertSee('SERT-DEMO-001', escape: false);
@@ -156,9 +160,9 @@ class PegawaiPsdmFrontendTest extends TestCase
      */
     public function test_hrd_sidebar_links_pegawai_and_psdm_screens(): void
     {
-        $response = $this->get('/beranda/hr_staff');
+        $response = $this->getAs(Role::HrStaff, '/beranda');
 
-        $response->assertSee('/pegawai/buku-induk/hr_staff', escape: false);
-        $response->assertSee('/psdm/pelatihan/hr_staff', escape: false);
+        $response->assertSee('/pegawai/buku-induk', escape: false);
+        $response->assertSee('/psdm/pelatihan', escape: false);
     }
 }

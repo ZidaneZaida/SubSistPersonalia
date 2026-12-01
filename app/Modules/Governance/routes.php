@@ -5,51 +5,46 @@ use App\Modules\Governance\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Modules\Governance\Http\Controllers\Auth\MfaChallengeController;
 use App\Modules\Governance\Http\Controllers\GovernanceController;
 use App\Modules\Governance\Http\Controllers\RoleHomeController;
-use App\Modules\Governance\Support\Navigation;
+use App\Support\Role;
 use Illuminate\Support\Facades\Route;
 
 /*
  * Governance module routes (Auth, MFA, RBAC Users, Immutable Audit Logs).
+ *
+ * Peran TIDAK pernah dibaca dari URL; seluruh batas kewenangan ditegakkan
+ * middleware `role:` di server sehingga menebak path tidak menembus Policy.
  */
 
-// Layar masuk & tantangan MFA — publik sesuai DESIGN.md Bagian 12.1.
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('login.store');
 });
 
-Route::get('/mfa/challenge', [MfaChallengeController::class, 'create'])->name('mfa.challenge');
-Route::post('/mfa/challenge', [MfaChallengeController::class, 'store'])->name('mfa.verify');
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-/*
- * Pratinjau layar internal selama RBAC belum aktif (Milestone M2).
- * Peran dibawa sebagai segmen rute dan blok ini tidak pernah didaftarkan
- * pada lingkungan produksi, sehingga tidak ada data domain yang terekspos.
- */
-if (! app()->isProduction()) {
-    Route::get('/beranda/{role?}', RoleHomeController::class)
-        ->whereIn('role', Navigation::ROLES)
-        ->defaults('role', 'hr_staff')
-        ->name('beranda');
+// Tantangan MFA: wajib sudah lolos kata sandi, dibatasi agar tidak dijadikan tebakan kode.
+Route::middleware('auth')->group(function (): void {
+    Route::get('/mfa/challenge', [MfaChallengeController::class, 'create'])->name('mfa.challenge');
+    Route::post('/mfa/challenge', [MfaChallengeController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('mfa.verify');
+});
 
-    Route::get('/akun/keamanan/{role?}', AccountSecurityController::class)
-        ->whereIn('role', Navigation::ROLES)
-        ->defaults('role', 'hr_staff')
-        ->name('akun.keamanan');
-}
+// Layar internal: seluruh peran berautentikasi, dengan MFA wajib per peran.
+Route::middleware(['auth', 'mfa.verified'])->group(function (): void {
+    Route::get('/beranda', RoleHomeController::class)->name('beranda');
+    Route::get('/akun/keamanan', AccountSecurityController::class)->name('akun.keamanan');
 
-Route::prefix('governance')->name('governance.')->group(function (): void {
-    /*
-     * Log Audit (SCR-GOV-01) & Manajemen Akun (SCR-GOV-02).
-     * Pratinjau tanpa RBAC: tidak didaftarkan pada produksi sampai Milestone M10.
-     */
-    if (! app()->isProduction()) {
-        Route::get('/audit-log/{role?}', [GovernanceController::class, 'auditLog'])
-            ->whereIn('role', Navigation::ROLES)->defaults('role', 'sys_admin')->name('audit-log');
+    Route::prefix('governance')->name('governance.')->group(function (): void {
+        Route::middleware('role:'.Role::SysAdmin->value.','.Role::Executive->value)->group(function (): void {
+            Route::get('/audit-log', [GovernanceController::class, 'auditLog'])->name('audit-log');
+        });
 
-        Route::get('/pengguna/{role?}', [GovernanceController::class, 'users'])
-            ->whereIn('role', Navigation::ROLES)->defaults('role', 'sys_admin')->name('pengguna');
-
-        Route::post('/pengguna', [GovernanceController::class, 'storeUser'])->name('pengguna.store');
-    }
+        Route::middleware('role:'.Role::SysAdmin->value)->group(function (): void {
+            Route::get('/pengguna', [GovernanceController::class, 'users'])->name('pengguna');
+            Route::post('/pengguna', [GovernanceController::class, 'storeUser'])->name('pengguna.store');
+        });
+    });
 });

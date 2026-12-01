@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DevController;
+use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -8,14 +10,17 @@ use Illuminate\Support\Facades\Route;
  */
 
 /**
- * Halaman akar belum memiliki konten; arahkan ke layar masuk (SCR-AUTH-01).
+ * Halaman utama publik: titik masuk sebelum layar masuk (SCR-AUTH-01).
  */
-Route::get('/', fn () => redirect()->route('login'));
+Route::get('/', LandingController::class)->name('landing');
 
 /*
- * Gaya komponen internal. Hanya tersedia di lingkungan lokal/pengujian
+ * Alat bantu pengembangan. Hanya tersedia di lingkungan lokal/pengujian
  * agar tidak pernah terekspos pada server produksi PT ABC.
  */
 if (app()->environment(['local', 'testing'])) {
     Route::view('/_styleguide', 'styleguide')->name('styleguide');
+
+    Route::get('/_dev/screens', [DevController::class, 'screens'])->name('dev.screens');
+    Route::post('/_dev/masuk-sebagai/{role}', [DevController::class, 'loginAs'])->name('dev.login-as');
 }

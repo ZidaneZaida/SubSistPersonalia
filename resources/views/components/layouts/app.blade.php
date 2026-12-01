@@ -53,14 +53,15 @@
 
                 <div class="flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
                     @if ($roleLabel)
-                        <span>Peran: {{ $roleLabel }}</span>
+                        <span>{{ $roleLabel }}</span>
                         <span aria-hidden="true">•</span>
                     @endif
                     <span>{{ $mfaVerified ? 'MFA: Terverifikasi' : 'MFA: Belum' }}</span>
                     <span aria-hidden="true">•</span>
-                    @if (Route::has('logout'))
-                        <a href="{{ route('logout') }}" class="underline underline-offset-2 hover:text-brand">Keluar Sesi</a>
-                    @endif
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="underline underline-offset-2 hover:text-brand">Keluar Sesi</button>
+                    </form>
                 </div>
             </header>
 

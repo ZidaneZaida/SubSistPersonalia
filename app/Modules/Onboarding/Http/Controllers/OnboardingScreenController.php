@@ -2,8 +2,8 @@
 
 namespace App\Modules\Onboarding\Http\Controllers;
 
-use App\Modules\Governance\Support\Navigation;
 use App\Modules\Onboarding\Support\DemoData;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -17,11 +17,13 @@ class OnboardingScreenController
     /**
      * SCR-ONB-03 — Kelola Informasi Oprec / Lowongan Kerja (HRD).
      */
-    public function lowongan(string $role = 'hr_staff'): View
+    public function lowongan(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('onboarding.lowongan', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'lowongan' => DemoData::lowongan(),
         ]);
@@ -30,11 +32,13 @@ class OnboardingScreenController
     /**
      * SCR-ONB-04 — Daftar Pelamar & Penilaian Seleksi.
      */
-    public function seleksi(string $role = 'hr_staff'): View
+    public function seleksi(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('onboarding.seleksi', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'pelamar' => DemoData::pelamar(),
         ]);
@@ -43,11 +47,13 @@ class OnboardingScreenController
     /**
      * SCR-ONB-05 — Laporan Hasil Seleksi & ACC (Dok. 3).
      */
-    public function laporanSeleksi(string $role = 'executive'): View
+    public function laporanSeleksi(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('onboarding.laporan-seleksi', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
         ]);
     }
@@ -56,14 +62,16 @@ class OnboardingScreenController
      * SCR-ONB-06 — Penerbitan & Arsip SK Penerimaan 1/2 Rangkap (Dok. 4).
      * Guard U-06: SK dilarang terbit bila pelamar tidak Lulus atau belum Di-ACC.
      */
-    public function skPenerimaan(string $role = 'hr_staff'): View
+    public function skPenerimaan(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         $sk = DemoData::skPenerimaan();
         $guardBlocked = $sk['status_pelamar'] !== 'Lulus' || ! $sk['acc'];
 
         return view('onboarding.sk-penerimaan', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'sk' => $sk,
             'guardBlocked' => $guardBlocked,
@@ -84,11 +92,13 @@ class OnboardingScreenController
     /**
      * SCR-ONB-08 — Verifikasi Silang Arsip SK & Pencatatan Buku Induk.
      */
-    public function verifikasi(string $role = 'hr_staff'): View
+    public function verifikasi(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('onboarding.verifikasi-induk', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'berkas' => DemoData::berkasLengkap(),
         ]);

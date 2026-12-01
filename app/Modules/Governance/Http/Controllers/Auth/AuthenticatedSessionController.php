@@ -4,13 +4,15 @@ namespace App\Modules\Governance\Http\Controllers\Auth;
 
 use App\Modules\Governance\Http\Requests\LoginRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
  * Layar masuk berbasis sesi (SCR-AUTH-01).
  *
- * Sprint FE-1 hanya memvalidasi input; verifikasi kredensial, regenerasi
- * session ID, dan rate limiting dipasang pada Milestone M2.
+ * Verifikasi kredensial memakai guard `web`; pesan gagal selalu generik
+ * agar tidak membocorkan keberadaan akun (OWASP ASVS 5.0 L2, prinsip P-06).
  */
 class AuthenticatedSessionController
 {
@@ -23,17 +25,55 @@ class AuthenticatedSessionController
     }
 
     /**
-     * Validasi kredensial lalu arahkan ke tantangan MFA.
-     *
-     * Sengaja tidak melakukan Auth::attempt: autentikasi sesi sesungguhnya
-     * baru aktif pada Milestone M2 sehingga belum ada sesi palsu di sini.
+     * Verifikasi kredensial lalu arahkan ke MFA atau beranda sesuai peran.
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->validated();
+        $credentials = [
+            'email' => $request->string('identity')->toString(),
+            'password' => $request->string('password')->toString(),
+        ];
 
-        return redirect()
-            ->route('mfa.challenge')
-            ->with('status', 'Kredensial diterima. Lanjutkan verifikasi MFA.');
+        $authenticated = Auth::attempt($credentials, $request->boolean('remember'));
+
+        if (! $authenticated) {
+            return back()
+                ->withInput($request->only('identity'))
+                ->withErrors(['identity' => 'Kredensial tidak cocok. Periksa kembali identitas dan kata sandi Anda.']);
+        }
+
+        $user = Auth::user();
+
+        if (! $user->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withInput($request->only('identity'))
+                ->withErrors(['identity' => 'Kredensial tidak cocok. Periksa kembali identitas dan kata sandi Anda.']);
+        }
+
+        $request->session()->regenerate();
+        $request->session()->forget('mfa_verified');
+
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return redirect()->intended(
+            $user->requiresMfa() ? route('mfa.challenge') : route('beranda'),
+        );
+    }
+
+    /**
+     * Akhiri sesi dan bersihkan state autentikasi.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('landing');
     }
 }

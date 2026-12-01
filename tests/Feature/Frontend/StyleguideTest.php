@@ -5,17 +5,17 @@ namespace Tests\Feature\Frontend;
 use Tests\TestCase;
 
 /**
- * Verifikasi fondasi frontend Sprint FE-0: routing dasar, halaman masuk,
- * dan seluruh komponen pada styleguide internal.
+ * Verifikasi Sprint FE-0: routing dasar, halaman masuk, dan seluruh komponen
+ * pada styleguide internal.
  */
 class StyleguideTest extends TestCase
 {
     /**
-     * Halaman akar mengarahkan pengguna ke layar masuk (SCR-AUTH-01).
+     * Halaman akar menampilkan landing page publik, bukan pengalihan.
      */
-    public function test_root_redirects_to_login(): void
+    public function test_root_renders_landing_page(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/')->assertOk()->assertSee('Masuk ke Sistem', escape: false);
     }
 
     /**
@@ -27,7 +27,7 @@ class StyleguideTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Masuk ke Sistem', escape: false);
-        $response->assertSee('Email Perusahaan atau NIP', escape: false);
+        $response->assertSee('Email Perusahaan', escape: false);
         $response->assertSee('Minimal 12 karakter (OWASP ASVS L2).', escape: false);
         $response->assertSee('name="_token"', escape: false);
     }

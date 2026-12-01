@@ -2,7 +2,6 @@
 
 namespace App\Modules\Kompensasi\Http\Controllers;
 
-use App\Modules\Governance\Support\Navigation;
 use App\Modules\Kompensasi\Support\DemoData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,11 +18,13 @@ class CompensationController
     /**
      * SCR-KOM-01 — Referensi SK Jabatan (Dok. 10) & skala golongan.
      */
-    public function referensi(string $role = 'hr_staff'): View
+    public function referensi(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('kompensasi.referensi', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'skala' => DemoData::skalaGolongan(),
         ]);
@@ -32,13 +33,15 @@ class CompensationController
     /**
      * SCR-KOM-02 — proses golongan & gaji pokok 3 bulan (Dok. 11).
      */
-    public function gajiPokok(Request $request, string $role = 'hr_staff'): View
+    public function gajiPokok(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         $rows = DemoData::gajiPokok();
 
         return view('kompensasi.gaji-pokok', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'rows' => $rows,
             'total' => array_sum(array_column($rows, 'gaji_pokok_3bln')),
@@ -59,20 +62,22 @@ class CompensationController
         ]);
 
         return redirect()
-            ->route('kompensasi.gaji-pokok', ['role' => $request->input('role', 'hr_staff')])
+            ->route('kompensasi.gaji-pokok')
             ->with('status', 'Permintaan proses golongan & gaji pokok diterima. Kalkulasi aktif pada Milestone M7.');
     }
 
     /**
      * SCR-KOM-03 — tunjangan jabatan & draf rekap 3 bulan (Dok. 12).
      */
-    public function drafRekap(string $role = 'hr_staff'): View
+    public function drafRekap(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         $rows = DemoData::tunjangan();
 
         return view('kompensasi.draf-rekap', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'rows' => $rows,
             'total' => array_sum(array_column($rows, 'total_3bln')),
@@ -82,11 +87,13 @@ class CompensationController
     /**
      * SCR-KOM-04 — dokumen rekap yang sudah di-ACC Pimpinan (terkunci, RB-04).
      */
-    public function acc(string $role = 'executive'): View
+    public function acc(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('kompensasi.acc-rekap', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'rekap' => DemoData::rekap(),
         ]);
@@ -98,13 +105,15 @@ class CompensationController
      * Draf rekap tidak pernah dikirim ke Bagian Penggajian sebelum ACC Pimpinan;
      * layar ini menolak menampilkan dokumen bila status rekap bukan Di-ACC.
      */
-    public function distribusi(string $role = 'payroll_staff'): View
+    public function distribusi(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         $rekap = DemoData::rekap();
 
         return view('kompensasi.distribusi', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapan(),
             'rekap' => $rekap,
             'guardBlocked' => ! $rekap['acc'],

@@ -2,26 +2,30 @@
 
 namespace App\Modules\Governance\Http\Controllers;
 
-use App\Modules\Governance\Support\Navigation;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
  * Keamanan akun & pengaturan MFA milik sendiri (SCR-AUTH-03).
  *
- * Daftar sesi aktif masih berupa data demo; pembacaan tabel `sessions`
- * dan rotasi kode pemulihan diimplementasikan pada Milestone M2.
+ * Selalu menampilkan data akun yang sedang masuk; daftar sesi aktif
+ * masih berupa contoh sampai pembacaan tabel `sessions` pada Milestone M10.
  */
 class AccountSecurityController
 {
     /**
-     * Render halaman keamanan akun untuk peran pada parameter rute.
+     * Render halaman keamanan akun untuk pengguna yang sedang masuk.
      */
-    public function __invoke(Request $request, string $role = 'hr_staff'): View
+    public function __invoke(Request $request): View
     {
+        $user = $request->user();
+        $role = $user->roleEnum();
+
         return view('account.security', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
+            'mfaEnabled' => $user->mfa_secret !== null,
+            'mfaVerified' => (bool) $request->session()->get('mfa_verified', false),
         ]);
     }
 }

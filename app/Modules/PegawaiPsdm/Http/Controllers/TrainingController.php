@@ -2,7 +2,6 @@
 
 namespace App\Modules\PegawaiPsdm\Http\Controllers;
 
-use App\Modules\Governance\Support\Navigation;
 use App\Modules\PegawaiPsdm\Support\DemoData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,11 +19,13 @@ class TrainingController
     /**
      * SCR-PSD-01 — formulir usulan rencana pelatihan (input dari Buku Induk).
      */
-    public function usulan(string $role = 'hr_staff'): View
+    public function usulan(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('psdm.usulan-pelatihan', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapanPsdm(),
             'usulan' => DemoData::usulanPelatihan(),
             'pesertaOptions' => DemoData::pesertaOptions(),
@@ -47,22 +48,24 @@ class TrainingController
         ]);
 
         return redirect()
-            ->route('psdm.pelatihan', ['role' => $request->input('role', 'hr_staff')])
+            ->route('psdm.pelatihan')
             ->with('status', 'Usulan pelatihan tersimpan sebagai draf dan menunggu ACC Pimpinan.');
     }
 
     /**
      * SCR-PSD-02 — dokumen usulan pelatihan (Dok. 7) setelah di-ACC Pimpinan.
      */
-    public function acc(string $role = 'executive'): View
+    public function acc(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         $usulan = DemoData::usulanPelatihan();
         $usulan['acc'] = true;
         $usulan['status'] = 'Di-ACC';
 
         return view('psdm.acc-pelatihan', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapanPsdm(),
             'usulan' => $usulan,
         ]);
@@ -72,13 +75,15 @@ class TrainingController
      * SCR-PSD-03 — Surat Tugas Pelatihan (Dok. 8) dengan guard U-13.
      * Surat Tugas hanya boleh terbit bila usulan sudah Di-ACC Pimpinan.
      */
-    public function suratTugas(string $role = 'hr_staff'): View
+    public function suratTugas(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         $usulan = DemoData::usulanPelatihan();
 
         return view('psdm.surat-tugas', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapanPsdm(),
             'usulan' => $usulan,
             'guardBlocked' => ! $usulan['acc'] && $usulan['status'] !== 'Di-ACC',
@@ -89,11 +94,13 @@ class TrainingController
     /**
      * SCR-PSD-04 — bukti pelatihan & arsip sertifikat (Dok. 9).
      */
-    public function arsip(string $role = 'hr_staff'): View
+    public function arsip(Request $request): View
     {
+        $role = $request->user()->roleEnum();
+
         return view('psdm.arsip-sertifikat', [
-            'role' => $role,
-            'roleLabel' => Navigation::label($role),
+            'role' => $role->value,
+            'roleLabel' => $role->label(),
             'tahapan' => DemoData::tahapanPsdm(),
             'nomorSuratTugas' => DemoData::nomorSuratTugas(),
             'sertifikasi' => DemoData::sertifikasi('9000001'),

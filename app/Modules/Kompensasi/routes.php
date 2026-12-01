@@ -1,32 +1,32 @@
 <?php
 
-use App\Modules\Governance\Support\Navigation;
 use App\Modules\Kompensasi\Http\Controllers\CompensationController;
+use App\Support\Role;
 use Illuminate\Support\Facades\Route;
 
 /*
  * Kompensasi module routes (Event 3: SK Jabatan, Golongan, Gaji Pokok, Draf Rekap, ACC & Distribusi).
  *
- * Rute tidak didaftarkan pada produksi sampai RBAC & Policy aktif (Milestone M2, M8–M9);
- * tanpa Policy, data nominal tidak boleh dapat diakses.
+ * Guard U-25 ditegakkan di server: Bagian Penggajian tidak memiliki rute
+ * menuju layar draf/perhitungan, sehingga tidak dapat membukanya lewat URL.
  */
-if (! app()->isProduction()) {
+Route::middleware(['auth', 'mfa.verified'])->group(function (): void {
     Route::prefix('kompensasi')->name('kompensasi.')->group(function (): void {
-        Route::get('/referensi/{role?}', [CompensationController::class, 'referensi'])
-            ->whereIn('role', Navigation::ROLES)->defaults('role', 'hr_staff')->name('referensi');
+        Route::middleware('role:'.Role::HrStaff->value)->group(function (): void {
+            Route::get('/referensi', [CompensationController::class, 'referensi'])->name('referensi');
+            Route::get('/gaji-pokok', [CompensationController::class, 'gajiPokok'])->name('gaji-pokok');
+            Route::post('/gaji-pokok/proses', [CompensationController::class, 'proses'])
+                ->middleware('throttle:10,1')
+                ->name('gaji-pokok.proses');
+            Route::get('/draf-rekap', [CompensationController::class, 'drafRekap'])->name('draf-rekap');
+        });
 
-        Route::get('/gaji-pokok/{role?}', [CompensationController::class, 'gajiPokok'])
-            ->whereIn('role', Navigation::ROLES)->defaults('role', 'hr_staff')->name('gaji-pokok');
+        Route::middleware('role:'.Role::Executive->value)->group(function (): void {
+            Route::get('/acc-rekap', [CompensationController::class, 'acc'])->name('acc-rekap');
+        });
 
-        Route::post('/gaji-pokok/proses', [CompensationController::class, 'proses'])->name('gaji-pokok.proses');
-
-        Route::get('/draf-rekap/{role?}', [CompensationController::class, 'drafRekap'])
-            ->whereIn('role', Navigation::ROLES)->defaults('role', 'hr_staff')->name('draf-rekap');
-
-        Route::get('/acc-rekap/{role?}', [CompensationController::class, 'acc'])
-            ->whereIn('role', Navigation::ROLES)->defaults('role', 'executive')->name('acc-rekap');
-
-        Route::get('/distribusi/{role?}', [CompensationController::class, 'distribusi'])
-            ->whereIn('role', Navigation::ROLES)->defaults('role', 'payroll_staff')->name('distribusi');
+        Route::middleware('role:'.Role::HrStaff->value.','.Role::PayrollStaff->value)->group(function (): void {
+            Route::get('/distribusi', [CompensationController::class, 'distribusi'])->name('distribusi');
+        });
     });
-}
+});
