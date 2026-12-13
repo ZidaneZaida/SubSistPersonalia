@@ -10,7 +10,7 @@
     :breadcrumb="['Beranda', 'Modul Pegawai & PSDM', 'ACC Rencana Pelatihan (Dok. 7)']"
 >
     <x-slot:sidebar>
-        <x-ui.sidebar-nav :role="$role" active="psdm.pelatihan" />
+        <x-ui.sidebar-nav :role="$role" active="psdm.acc-pelatihan" />
     </x-slot:sidebar>
 
     <div class="flex flex-col gap-6">
@@ -24,12 +24,12 @@
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <x-ui.doc-frame
                 title="Usulan Rencana Pelatihan PSDM (Dok. 7)"
-                rangkap="RANGKAP 1 — BAG. PENGGAJIAN"
+                rangkap="DOKUMEN RESMI — ARSIP PSDM"
                 :metadata="['ID Pelatihan' => $usulan['id'], 'Tanggal' => $usulan['tanggal'], 'Status' => $usulan['status']]"
                 total-label="Total Peserta"
                 total="4 peserta"
-                disusun-pada="30/11/2026 10:15 WIB"
-                disahkan-pada="30/11/2026 11:30 WIB"
+                disusun-pada="24/11/2026 15:10 WIB"
+                disahkan-pada="25/11/2026 09:30 WIB"
             >
                 <p class="text-sm font-medium">{{ $usulan['program'] }}</p>
 
@@ -49,10 +49,12 @@
             />
         </div>
 
-        <div>
-            <x-ui.action-button :href="route('psdm.surat-tugas', ['role' => $role])">
-                Terbitkan Surat Tugas Pelatihan
-            </x-ui.action-button>
-        </div>
+        @if ($role === 'hr_staff')
+            <div>
+                <x-ui.action-button :href="route('psdm.surat-tugas')">
+                    Terbitkan Surat Tugas Pelatihan
+                </x-ui.action-button>
+            </div>
+        @endif
     </div>
 </x-layouts.app>

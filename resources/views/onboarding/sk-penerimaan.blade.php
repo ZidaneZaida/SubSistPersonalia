@@ -29,12 +29,12 @@
 
         <x-ui.doc-frame
             title="Surat Keputusan Penerimaan Pegawai (Dok. 4)"
-            rangkap="RANGKAP 1 — BAG. PENGGAJIAN"
+            rangkap="RANGKAP 1 — CALON PEGAWAI (ARSIP RANGKAP 2 HRD)"
             :metadata="['No. SK' => $sk['nomor'], 'Pelamar' => $sk['pelamar']]"
-            total-label="Total Keseluruhan (184 Pegawai Aktif)"
-            total="Rp1.932.000.000"
-            disusun-pada="30/11/2026 10:15 WIB"
-            disahkan-pada="30/11/2026 11:30 WIB"
+            total-label="Distribusi Dokumen"
+            total="1/2 Rangkap"
+            disusun-pada="21/11/2026 09:00 WIB"
+            disahkan-pada="21/11/2026 10:30 WIB"
         >
             <dl class="grid gap-2 text-sm sm:grid-cols-2">
                 <div>

@@ -88,4 +88,16 @@ class AuthFrontendTest extends TestCase
         $response->assertDontSee('Kelola Lowongan (Oprec)', escape: false);
         $response->assertDontSee('Buku Induk (s/d 200)', escape: false);
     }
+
+    /**
+     * Calon Pegawai melihat beranda khusus pelamar tanpa tabel gaji pokok HRD.
+     */
+    public function test_applicant_home_shows_applicant_status_without_salary_table(): void
+    {
+        $response = $this->getAs(Role::Applicant, '/beranda');
+
+        $response->assertOk();
+        $response->assertSee('Status Lamaran &amp; Berkas Saya', escape: false);
+        $response->assertDontSee('Gaji Pokok 3 Bln', escape: false);
+    }
 }

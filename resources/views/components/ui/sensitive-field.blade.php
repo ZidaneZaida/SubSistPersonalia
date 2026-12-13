@@ -19,7 +19,12 @@
     <p class="text-xs text-ink-secondary">{{ $label }}</p>
 
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="font-mono font-tabular text-sm font-semibold" data-sensitive-value="{{ $value }}">
+        <p
+            id="{{ $id }}"
+            class="font-mono font-tabular text-sm font-semibold"
+            data-sensitive-value="{{ $value }}"
+            data-sensitive-masked="{{ $masked }}"
+        >
             {{ $revealed && $value ? $value : $masked }}
         </p>
 

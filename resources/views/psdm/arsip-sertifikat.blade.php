@@ -23,7 +23,7 @@
             <x-ui.toast variant="success" :message="session('status')" />
         @endif
 
-        <form method="POST" action="#" enctype="multipart/form-data" class="flex max-w-2xl flex-col gap-4" novalidate>
+        <form method="POST" action="{{ route('psdm.arsip-sertifikat.store') }}" enctype="multipart/form-data" class="flex max-w-2xl flex-col gap-4" novalidate>
             @csrf
 
             <x-ui.text-input

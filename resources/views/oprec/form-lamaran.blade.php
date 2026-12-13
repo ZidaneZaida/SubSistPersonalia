@@ -49,9 +49,18 @@
             />
 
             <x-ui.upload-field
+                name="cv"
+                label="Curriculum Vitae / CV (PDF)"
+                :error="$errors->first('cv')"
+                hint="Maks. 5 MB • Hanya PDF • Wajib melampirkan CV terbaru (riwayat pendidikan & pengalaman kerja). Disimpan di private storage terenkripsi."
+                tooltip="CV digunakan HRD sebagai syarat evaluasi awal dan penilaian seleksi pelamar."
+            />
+
+            <x-ui.upload-field
                 name="berkas"
-                label="Berkas Lengkap Calon Pegawai (PDF)"
+                label="Berkas Lamaran Kerja & Dokumen Pendukung (PDF)"
                 :error="$errors->first('berkas')"
+                tooltip="Gabungkan surat lamaran, ijazah/transkrip, dan dokumen pendukung dalam satu berkas PDF."
             />
 
             <div>

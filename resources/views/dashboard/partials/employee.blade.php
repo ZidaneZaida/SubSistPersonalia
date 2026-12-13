@@ -31,7 +31,15 @@
         </div>
     </dl>
 
-    <div>
+    <div class="flex flex-wrap gap-3">
+        <x-ui.action-button :href="route('psdm.surat-tugas')">
+            Lihat Surat Tugas
+        </x-ui.action-button>
+
+        <x-ui.action-button :href="route('psdm.arsip-sertifikat')" variant="secondary">
+            Unggah Bukti &amp; Sertifikat
+        </x-ui.action-button>
+
         <x-ui.action-button href="{{ route('akun.keamanan') }}" variant="secondary">
             Periksa Keamanan Akun
         </x-ui.action-button>

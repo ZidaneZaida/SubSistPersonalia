@@ -14,7 +14,10 @@ final class DemoData
     /**
      * Baris Buku Induk beserta atribut profil yang tampil pada layar detail.
      *
-     * @return list<array{nip: string, nama: string, golongan: string, jabatan: string, kode_jabatan: string, tgl_masuk: string, masa_kerja: string, status: string, no_ijazah: string, sertifikasi: int}>
+     * Mencakup seluruh jenjang pendidikan (SMA/SMK, D3, S1, S2), variasi
+     * masa kerja, dan seluruh 4 tingkatan jabatan untuk demo kompensasi.
+     *
+     * @return list<array{nip: string, nama: string, pendidikan: string, golongan: string, jabatan: string, tingkatan_jabatan: string, kode_jabatan: string, tgl_masuk: string, masa_kerja: string, masa_kerja_tahun: int, status: string, no_ijazah: string, sertifikasi: int}>
      */
     public static function pegawai(): array
     {
@@ -22,11 +25,14 @@ final class DemoData
             [
                 'nip' => '9000001',
                 'nama' => 'Raka Pratama — Demo',
+                'pendidikan' => 'SMA/SMK',
                 'golongan' => '1A',
                 'jabatan' => 'Staf Administrasi',
-                'kode_jabatan' => 'SK/JBT/DEMO-01',
+                'tingkatan_jabatan' => 'Tingkat 1 — Pelaksana / Staf',
+                'kode_jabatan' => 'SK/JBT/2026/002',
                 'tgl_masuk' => '15/07/2024',
                 'masa_kerja' => '2 tahun 4 bulan',
+                'masa_kerja_tahun' => 2,
                 'status' => 'Aktif',
                 'no_ijazah' => 'IJZ-DEMO-8912',
                 'sertifikasi' => 1,
@@ -34,11 +40,14 @@ final class DemoData
             [
                 'nip' => '9000002',
                 'nama' => 'Dina Lestari — Demo',
+                'pendidikan' => 'SMA/SMK',
                 'golongan' => '1A',
                 'jabatan' => 'Staf Gudang',
-                'kode_jabatan' => 'SK/JBT/DEMO-02',
+                'tingkatan_jabatan' => 'Tingkat 1 — Pelaksana / Staf',
+                'kode_jabatan' => 'SK/JBT/2026/001',
                 'tgl_masuk' => '02/09/2024',
                 'masa_kerja' => '2 tahun 2 bulan',
+                'masa_kerja_tahun' => 2,
                 'status' => 'Aktif',
                 'no_ijazah' => 'IJZ-DEMO-8913',
                 'sertifikasi' => 0,
@@ -46,14 +55,62 @@ final class DemoData
             [
                 'nip' => '9000003',
                 'nama' => 'Sari Wulandari — Demo',
+                'pendidikan' => 'SMA/SMK',
                 'golongan' => '1B',
                 'jabatan' => 'Staf Administrasi',
-                'kode_jabatan' => 'SK/JBT/DEMO-01',
-                'tgl_masuk' => '01/12/2026',
-                'masa_kerja' => '0 tahun 1 bulan',
+                'tingkatan_jabatan' => 'Tingkat 1 — Pelaksana / Staf',
+                'kode_jabatan' => 'SK/JBT/2026/002',
+                'tgl_masuk' => '10/06/2022',
+                'masa_kerja' => '4 tahun 5 bulan',
+                'masa_kerja_tahun' => 4,
                 'status' => 'Aktif',
                 'no_ijazah' => 'IJZ-DEMO-8914',
                 'sertifikasi' => 0,
+            ],
+            [
+                'nip' => '9000004',
+                'nama' => 'Budi Santoso — Demo',
+                'pendidikan' => 'D3',
+                'golongan' => '2B',
+                'jabatan' => 'Koordinator Operasional',
+                'tingkatan_jabatan' => 'Tingkat 2 — Supervisor / Koordinator',
+                'kode_jabatan' => 'SK/JBT/2026/003',
+                'tgl_masuk' => '03/03/2021',
+                'masa_kerja' => '5 tahun 8 bulan',
+                'masa_kerja_tahun' => 5,
+                'status' => 'Aktif',
+                'no_ijazah' => 'IJZ-DEMO-8915',
+                'sertifikasi' => 1,
+            ],
+            [
+                'nip' => '9000005',
+                'nama' => 'Hendra Wijaya — Demo',
+                'pendidikan' => 'S1',
+                'golongan' => '3C',
+                'jabatan' => 'Kepala Bagian Keuangan',
+                'tingkatan_jabatan' => 'Tingkat 3 — Kepala Bagian',
+                'kode_jabatan' => 'SK/JBT/2026/004',
+                'tgl_masuk' => '12/01/2019',
+                'masa_kerja' => '7 tahun 10 bulan',
+                'masa_kerja_tahun' => 7,
+                'status' => 'Aktif',
+                'no_ijazah' => 'IJZ-DEMO-8916',
+                'sertifikasi' => 2,
+            ],
+            [
+                'nip' => '9000006',
+                'nama' => 'Ratna Kusuma — Demo',
+                'pendidikan' => 'S2',
+                'golongan' => '4D',
+                'jabatan' => 'Kepala Divisi Personalia',
+                'tingkatan_jabatan' => 'Tingkat 4 — Manajer / Kepala Divisi',
+                'kode_jabatan' => 'SK/JBT/2026/005',
+                'tgl_masuk' => '01/04/2015',
+                'masa_kerja' => '11 tahun 7 bulan',
+                'masa_kerja_tahun' => 11,
+                'status' => 'Aktif',
+                'no_ijazah' => 'IJZ-DEMO-8917',
+                'sertifikasi' => 2,
             ],
         ];
     }
@@ -61,7 +118,7 @@ final class DemoData
     /**
      * Cari satu pegawai berdasarkan NIP; null bila tidak ada (dipetakan ke 404).
      *
-     * @return array{nip: string, nama: string, golongan: string, jabatan: string, kode_jabatan: string, tgl_masuk: string, masa_kerja: string, status: string, no_ijazah: string, sertifikasi: int}|null
+     * @return array{nip: string, nama: string, pendidikan: string, golongan: string, jabatan: string, tingkatan_jabatan: string, kode_jabatan: string, tgl_masuk: string, masa_kerja: string, masa_kerja_tahun: int, status: string, no_ijazah: string, sertifikasi: int}|null
      */
     public static function pegawaiByNip(string $nip): ?array
     {
@@ -139,13 +196,23 @@ final class DemoData
      */
     public static function sertifikasi(string $nip = '9000001'): array
     {
-        if ($nip !== '9000001') {
-            return [];
-        }
-
-        return [
-            ['kode' => 'SERT-DEMO-001', 'program' => 'Audit Kepatuhan Administrasi SDM', 'tanggal' => '02/12/2026', 'berkas' => 'SERT-DEMO-001.pdf'],
-        ];
+        return match ($nip) {
+            '9000001' => [
+                ['kode' => 'SERT-DEMO-001', 'program' => 'Audit Kepatuhan Administrasi SDM', 'tanggal' => '02/12/2026', 'berkas' => 'SERT-DEMO-001.pdf'],
+            ],
+            '9000004' => [
+                ['kode' => 'SERT-DEMO-002', 'program' => 'Manajemen Gudang & Logistik Terpadu', 'tanggal' => '14/09/2025', 'berkas' => 'SERT-DEMO-002.pdf'],
+            ],
+            '9000005' => [
+                ['kode' => 'SERT-DEMO-003', 'program' => 'Pelaporan Penggajian & Rekonsiliasi', 'tanggal' => '19/05/2025', 'berkas' => 'SERT-DEMO-003.pdf'],
+                ['kode' => 'SERT-DEMO-004', 'program' => 'Pengendalian Internal Keuangan Perusahaan', 'tanggal' => '11/10/2026', 'berkas' => 'SERT-DEMO-004.pdf'],
+            ],
+            '9000006' => [
+                ['kode' => 'SERT-DEMO-005', 'program' => 'Kepemimpinan Strategis & Tata Kelola SDM', 'tanggal' => '21/03/2025', 'berkas' => 'SERT-DEMO-005.pdf'],
+                ['kode' => 'SERT-DEMO-006', 'program' => 'Kepatuhan UU PDP No. 27 Tahun 2022', 'tanggal' => '08/08/2026', 'berkas' => 'SERT-DEMO-006.pdf'],
+            ],
+            default => [],
+        };
     }
 
     /**

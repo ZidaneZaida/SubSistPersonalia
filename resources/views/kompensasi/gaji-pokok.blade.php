@@ -1,7 +1,7 @@
 {{--
     SCR-KOM-02 — Output Antara: Data Golongan & Gaji Pokok 3 Bulan (Dok. 11).
-    Target kinerja kalkulasi < 5 detik untuk 200 pegawai (NFR-01) ditampilkan
-    sebagai metrik; nilai pada sprint ini adalah data contoh.
+    Golongan & gaji pokok dihitung otomatis dari Pendidikan + Masa Kerja pegawai
+    pada Buku Induk sebelum digabungkan dengan Tunjangan Jabatan (RB-03).
 --}}
 <x-layouts.app
     title="Proses Golongan & Gaji Pokok"
@@ -25,7 +25,6 @@
 
         <form method="POST" action="{{ route('kompensasi.gaji-pokok.proses') }}" class="flex flex-wrap items-start gap-4">
             @csrf
-            <input type="hidden" name="role" value="{{ $role }}">
 
             <div class="min-w-56">
                 <x-ui.date-input
@@ -42,7 +41,7 @@
             <x-ui.summary-card
                 label="Kinerja Kalkulasi (NFR-01)"
                 value="1,8 detik"
-                meta="184 / 200 pegawai (< 5 dtk)"
+                :meta="count($rows).' pegawai demo / batas 200 (< 5 dtk)'"
                 class="min-w-56"
             />
 
@@ -51,24 +50,35 @@
             </x-ui.action-button>
         </form>
 
+        <p class="text-xs text-ink-secondary">
+            Aturan bisnis: Pendidikan dan Lama Masa Kerja pada Buku Induk menentukan Kode Golongan serta Gaji Pokok / Bulan,
+            lalu dikalikan 3 untuk membentuk Output Antara sebelum perhitungan Tunjangan Jabatan.
+        </p>
+
         <x-ui.financial-table
-            caption="Gaji pokok 3 bulan per pegawai aktif"
-            total-label="Total Keseluruhan ({{ count($rows) }} Baris)"
+            caption="Gaji pokok 3 bulan per pegawai aktif berdasarkan pendidikan dan masa kerja"
+            total-label="Total Keseluruhan ({{ count($rows) }} Pegawai Demo)"
             :total="$total"
             :columns="[
                 'nip' => ['label' => 'NIP', 'mono' => true],
                 'nama' => ['label' => 'Nama Pegawai'],
+                'pendidikan' => ['label' => 'Pendidikan'],
+                'masa_kerja' => ['label' => 'Lama Masa Kerja'],
                 'golongan' => ['label' => 'Gol.', 'mono' => true],
-                'jabatan' => ['label' => 'Jabatan'],
+                'gaji_pokok_bln' => ['label' => 'Gaji Pokok / Bln (Rp)', 'type' => 'currency'],
                 'gaji_pokok_3bln' => ['label' => 'Gaji Pokok 3 Bln (Rp)', 'type' => 'currency'],
                 'status' => ['label' => 'Status'],
             ]"
             :rows="$rows"
         />
 
-        <div>
-            <x-ui.action-button :href="route('kompensasi.draf-rekap', ['role' => $role])">
+        <div class="flex flex-wrap gap-3">
+            <x-ui.action-button :href="route('kompensasi.draf-rekap')">
                 Lanjut Hitung Tunjangan Jabatan
+            </x-ui.action-button>
+
+            <x-ui.action-button :href="route('kompensasi.referensi')" variant="secondary">
+                Kembali ke Referensi Matriks
             </x-ui.action-button>
         </div>
     </div>

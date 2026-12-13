@@ -26,12 +26,18 @@ Route::middleware(['auth', 'mfa.verified'])->group(function (): void {
             Route::post('/pelatihan', [TrainingController::class, 'storeUsulan'])
                 ->middleware('throttle:10,1')
                 ->name('pelatihan.store');
-            Route::get('/surat-tugas', [TrainingController::class, 'suratTugas'])->name('surat-tugas');
-            Route::get('/arsip-sertifikat', [TrainingController::class, 'arsip'])->name('arsip-sertifikat');
         });
 
         Route::middleware('role:'.Role::HrStaff->value.','.Role::Executive->value)->group(function (): void {
             Route::get('/acc-pelatihan', [TrainingController::class, 'acc'])->name('acc-pelatihan');
+        });
+
+        Route::middleware('role:'.Role::HrStaff->value.','.Role::Employee->value)->group(function (): void {
+            Route::get('/surat-tugas', [TrainingController::class, 'suratTugas'])->name('surat-tugas');
+            Route::get('/arsip-sertifikat', [TrainingController::class, 'arsip'])->name('arsip-sertifikat');
+            Route::post('/arsip-sertifikat', [TrainingController::class, 'storeArsip'])
+                ->middleware('throttle:10,1')
+                ->name('arsip-sertifikat.store');
         });
     });
 });

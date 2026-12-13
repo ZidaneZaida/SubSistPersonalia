@@ -43,8 +43,10 @@ final class Navigation
                 'label' => 'Modul 2: Pegawai & PSDM',
                 'items' => [
                     ['label' => 'Buku Induk (s/d 200)', 'route' => 'pegawai.buku-induk', 'screen' => 'SCR-EMP-01', 'roles' => [Role::HrStaff->value, Role::Executive->value]],
-                    ['label' => 'Usulan & ACC Pelatihan', 'route' => 'psdm.pelatihan', 'screen' => 'SCR-PSD-01', 'roles' => [Role::HrStaff->value, Role::Executive->value]],
-                    ['label' => 'Surat Tugas & Sertifikat', 'route' => 'psdm.surat-tugas', 'screen' => 'SCR-PSD-03', 'roles' => [Role::HrStaff->value, Role::Employee->value]],
+                    ['label' => 'Usulan Pelatihan (PSDM)', 'route' => 'psdm.pelatihan', 'screen' => 'SCR-PSD-01', 'roles' => [Role::HrStaff->value]],
+                    ['label' => 'Usulan & ACC Pelatihan', 'route' => 'psdm.acc-pelatihan', 'screen' => 'SCR-PSD-02', 'roles' => [Role::Executive->value]],
+                    ['label' => 'Surat Tugas Pelatihan', 'route' => 'psdm.surat-tugas', 'screen' => 'SCR-PSD-03', 'roles' => [Role::HrStaff->value, Role::Employee->value]],
+                    ['label' => 'Bukti & Arsip Sertifikat', 'route' => 'psdm.arsip-sertifikat', 'screen' => 'SCR-PSD-04', 'roles' => [Role::HrStaff->value, Role::Employee->value]],
                 ],
             ],
             [
@@ -53,6 +55,7 @@ final class Navigation
                     ['label' => 'SK Jabatan & Golongan', 'route' => 'kompensasi.referensi', 'screen' => 'SCR-KOM-01', 'roles' => [Role::HrStaff->value, Role::Executive->value]],
                     ['label' => 'Proses Golongan & Gaji Pokok', 'route' => 'kompensasi.gaji-pokok', 'screen' => 'SCR-KOM-02', 'roles' => [Role::HrStaff->value]],
                     ['label' => 'Tunjangan & Draf Rekap', 'route' => 'kompensasi.draf-rekap', 'screen' => 'SCR-KOM-03', 'roles' => [Role::HrStaff->value]],
+                    ['label' => 'Persetujuan (ACC) Rekap', 'route' => 'kompensasi.acc-rekap', 'screen' => 'SCR-KOM-04', 'roles' => [Role::Executive->value]],
                     ['label' => 'Distribusi Rekap di-ACC', 'route' => 'kompensasi.distribusi', 'screen' => 'SCR-KOM-05', 'roles' => [Role::HrStaff->value, Role::PayrollStaff->value]],
                 ],
             ],

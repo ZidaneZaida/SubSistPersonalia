@@ -80,7 +80,7 @@ class EmployeeController
         foreach (DemoData::profilTabs() as $index => $label) {
             $tabs[(string) ($index + 1)] = [
                 'label' => $label,
-                'href' => $index === 0 ? route('pegawai.profil', ['nip' => $nip, 'role' => $role]) : '#',
+                'href' => $index === 0 ? route('pegawai.profil', ['nip' => $nip]) : '#',
             ];
         }
 

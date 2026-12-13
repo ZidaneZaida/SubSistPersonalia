@@ -40,16 +40,20 @@ class ApplicationController
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'pendidikan' => ['required', 'string', 'in:SMA,SMK,D3,S1,S2'],
+            'cv' => ['required', 'file', 'mimes:pdf', 'max:5120'],
             'berkas' => ['required', 'file', 'mimes:pdf', 'max:5120'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap pelamar wajib diisi.',
             'pendidikan.required' => 'Pendidikan terakhir wajib dipilih.',
+            'cv.required' => 'Curriculum Vitae (CV) wajib diunggah sebagai syarat lamaran.',
+            'cv.mimes' => 'CV harus berformat PDF.',
+            'cv.max' => 'Ukuran CV maksimal 5 MB.',
             'berkas.required' => 'Berkas lamaran wajib diunggah.',
             'berkas.mimes' => 'Berkas harus berformat PDF.',
             'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
         ]);
 
-        $request->session()->flash('status', 'Lamaran untuk lowongan '.$lowongan.' diterima sebagai draf. Pengiriman final aktif pada Milestone M3.');
+        $request->session()->flash('status', 'CV dan berkas lamaran untuk lowongan '.$lowongan.' diterima sebagai draf. Pengiriman final aktif pada Milestone M3.');
 
         return redirect()->route('oprec.form', ['lowongan' => $lowongan]);
     }

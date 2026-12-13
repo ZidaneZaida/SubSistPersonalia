@@ -37,7 +37,7 @@
         </p>
 
         <div class="flex flex-wrap gap-3">
-            <x-ui.action-button :href="route('onboarding.laporan-seleksi', ['role' => $role])">
+            <x-ui.action-button :href="route('onboarding.laporan-seleksi')">
                 Susun Laporan Seleksi
             </x-ui.action-button>
         </div>

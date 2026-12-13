@@ -31,12 +31,19 @@
                         <dt>Status:</dt>
                         <dd class="text-ink-primary">{{ $pegawai['status'] }}</dd>
                         <dt aria-hidden="true">•</dt>
+                        <dt>Pendidikan:</dt>
+                        <dd class="text-ink-primary">{{ $pegawai['pendidikan'] }}</dd>
+                        <dt aria-hidden="true">•</dt>
                         <dt>Golongan:</dt>
                         <dd class="text-ink-primary">{{ $pegawai['golongan'] }}</dd>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <dt>Jabatan:</dt>
                         <dd class="text-ink-primary">{{ $pegawai['jabatan'] }} ({{ $pegawai['kode_jabatan'] }})</dd>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <dt>Tingkatan Jabatan:</dt>
+                        <dd class="text-ink-primary">{{ $pegawai['tingkatan_jabatan'] }}</dd>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <dt>Tgl Masuk:</dt>
@@ -73,23 +80,23 @@
                         variant="empty"
                         title="Belum ada sertifikasi tercatat"
                         description="Sertifikat muncul di sini setelah usulan pelatihan Di-ACC dan bukti diunggah."
-                        action-label="Buat Usulan Pelatihan"
-                        :action-href="route('psdm.pelatihan', ['role' => $role])"
+                        :action-label="$role === 'hr_staff' ? 'Buat Usulan Pelatihan' : null"
+                        :action-href="$role === 'hr_staff' ? route('psdm.pelatihan') : null"
                     />
                 @endif
             </section>
 
             <x-ui.audit-timeline
                 :events="[
-                    ['at' => '30/11/2026 11:30 WIB', 'actor' => 'Pimpinan', 'description' => 'ACC Rekap Gaji Nov 2026 – Jan 2027', 'locked' => true],
-                    ['at' => '30/11/2026 10:15 WIB', 'actor' => 'HRD', 'description' => 'Ajukan Draf Rekap (184 pegawai) ke Pimpinan'],
-                    ['at' => '30/11/2026 09:40 WIB', 'actor' => 'HRD', 'description' => 'Proses Golongan & Gaji Pokok (1,8 dtk)'],
+                    ['at' => '02/12/2026 14:20 WIB', 'actor' => 'HRD', 'description' => 'Catat sertifikasi PSDM pada profil '.$pegawai['nip'], 'locked' => true],
+                    ['at' => '25/11/2026 09:30 WIB', 'actor' => 'Pimpinan', 'description' => 'ACC Rencana Pelatihan PLT-901'],
+                    ['at' => $pegawai['tgl_masuk'], 'actor' => 'HRD', 'description' => 'Pencatatan awal Buku Induk & verifikasi Arsip SK'],
                 ]"
             />
         </div>
 
         <p class="text-xs text-ink-secondary">
-            Masa kerja & status pada tampilan ini adalah [CONTOH FIKTIF]; perhitungan nyata dilakukan runtime
+            Masa kerja &amp; status pada tampilan ini adalah [CONTOH FIKTIF]; perhitungan nyata dilakukan runtime
             dari Tgl Masuk Kerja (RB-01) pada Milestone M6.
         </p>
     </div>

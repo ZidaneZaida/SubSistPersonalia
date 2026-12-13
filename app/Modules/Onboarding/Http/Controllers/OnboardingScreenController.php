@@ -3,7 +3,9 @@
 namespace App\Modules\Onboarding\Http\Controllers;
 
 use App\Modules\Onboarding\Support\DemoData;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 /**
@@ -86,7 +88,34 @@ class OnboardingScreenController
         return view('onboarding.berkas-lengkap', [
             'token' => $token,
             'berkas' => DemoData::berkasLengkap(),
+            'submitUrl' => URL::temporarySignedRoute(
+                'calon-pegawai.berkas.store',
+                now()->addHour(),
+                ['token' => $token],
+            ),
         ]);
+    }
+
+    /**
+     * Validasi berkas lengkap calon pegawai pada simulasi portal bertanda tangan.
+     */
+    public function storeBerkasLengkap(Request $request, string $token): RedirectResponse
+    {
+        $request->validate([
+            'no_ijazah' => ['required', 'string', 'max:60'],
+            'nama_keluarga' => ['required', 'string', 'max:120'],
+            'berkas' => ['required', 'file', 'mimes:pdf', 'max:5120'],
+        ], [
+            'no_ijazah.required' => 'Nomor ijazah wajib diisi.',
+            'nama_keluarga.required' => 'Nama anggota keluarga wajib diisi.',
+            'berkas.required' => 'Berkas lengkap PDF wajib diunggah.',
+            'berkas.mimes' => 'Berkas harus berformat PDF.',
+            'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
+        ]);
+
+        return redirect()
+            ->to(URL::temporarySignedRoute('calon-pegawai.berkas', now()->addHour(), ['token' => $token]))
+            ->with('status', 'Berkas lengkap calon pegawai diterima untuk verifikasi silang Arsip SK (simulasi FE).');
     }
 
     /**

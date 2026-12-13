@@ -10,6 +10,7 @@
         'payroll_staff' => 'Rekap Siap Diarsipkan — Bagian Penggajian',
         'sys_admin' => 'Pemantauan Keamanan — Admin Sistem',
         'employee' => 'Penugasan & Sertifikasi Saya — Pegawai',
+        'applicant' => 'Status Lamaran & Berkas Saya — Calon Pegawai',
     ];
 @endphp
 
@@ -42,6 +43,10 @@
 
             @case('employee')
                 @include('dashboard.partials.employee')
+                @break
+
+            @case('applicant')
+                @include('dashboard.partials.applicant')
                 @break
 
             @default

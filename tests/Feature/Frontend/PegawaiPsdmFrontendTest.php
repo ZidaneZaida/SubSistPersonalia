@@ -3,6 +3,7 @@
 namespace Tests\Feature\Frontend;
 
 use App\Support\Role;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\ActsAsRole;
 use Tests\TestCase;
 
@@ -49,9 +50,29 @@ class PegawaiPsdmFrontendTest extends TestCase
     {
         $response = $this->getAs(Role::HrStaff, '/pegawai/buku-induk');
 
-        $response->assertSee('3 / 200 Pegawai Aktif', escape: false);
+        $response->assertSee('6 / 200 Pegawai Aktif', escape: false);
         $response->assertSee('/pegawai/9000001/profil', escape: false);
-        $response->assertSee('9000003', escape: false);
+        $response->assertSee('9000006', escape: false);
+        $response->assertSee('Tingkatan Jabatan', escape: false);
+    }
+
+    /**
+     * Pegawai dapat mengakses Surat Tugas serta mengunggah bukti sertifikat (simulasi FE).
+     */
+    public function test_employee_can_open_surat_tugas_and_submit_certificate_upload(): void
+    {
+        $this->getAs(Role::Employee, '/psdm/surat-tugas')->assertOk();
+        $this->getAs(Role::Employee, '/psdm/arsip-sertifikat')->assertOk();
+
+        $user = $this->userWithRole(Role::Employee);
+        $this->actingAs($user)->withSession(['mfa_verified' => true])
+            ->from('/psdm/arsip-sertifikat')
+            ->post('/psdm/arsip-sertifikat', [
+                'no_surat_tugas' => '001/ST-PSDM/DEMO/2026',
+                'sertifikat' => UploadedFile::fake()->create('sertifikat.pdf', 300, 'application/pdf'),
+            ])
+            ->assertRedirect(route('psdm.arsip-sertifikat'))
+            ->assertSessionHas('status');
     }
 
     /**

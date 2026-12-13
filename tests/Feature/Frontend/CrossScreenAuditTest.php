@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Frontend;
 
+use App\Modules\Governance\Support\Navigation;
 use App\Support\Role;
 use Tests\Support\ActsAsRole;
 use Tests\TestCase;
@@ -124,6 +125,21 @@ class CrossScreenAuditTest extends TestCase
 
             $this->assertStringNotContainsString('>Submit<', $content, "Label generik pada {$path}.");
             $this->assertStringNotContainsString('>OK<', $content, "Label generik pada {$path}.");
+        }
+    }
+
+    /**
+     * Seluruh tautan menu sidebar untuk setiap peran wajib merespons 200 OK (tanpa 403).
+     */
+    public function test_every_sidebar_link_for_every_role_returns_200(): void
+    {
+        foreach (Role::cases() as $role) {
+            foreach (Navigation::for($role) as $section) {
+                foreach ($section['items'] as $item) {
+                    $url = route($item['route']);
+                    $this->getAs($role, $url)->assertOk();
+                }
+            }
         }
     }
 }

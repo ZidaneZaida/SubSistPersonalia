@@ -24,7 +24,6 @@
 
         <form method="POST" action="{{ route('psdm.pelatihan.store') }}" class="flex max-w-2xl flex-col gap-4" novalidate>
             @csrf
-            <input type="hidden" name="role" value="{{ $role }}">
 
             <x-ui.text-input
                 name="program"
@@ -37,11 +36,11 @@
             />
 
             <x-ui.select-field
-                name="peserta_pilihan"
+                name="peserta[]"
                 label="Pilih Peserta (Buku Induk Aktif)"
                 :options="$pesertaOptions"
-                :selected="old('peserta_pilihan')"
-                :error="$errors->first('peserta.0')"
+                :selected="old('peserta.0')"
+                :error="$errors->first('peserta') ?: $errors->first('peserta.0')"
                 tooltip="Hanya pegawai berstatus Aktif pada Buku Induk yang dapat diusulkan."
                 placeholder="— Pilih pegawai —"
                 required
@@ -53,8 +52,12 @@
                 <x-ui.status-badge :status="$usulan['status']" class="ml-1" />
             </p>
 
-            <div>
+            <div class="flex flex-wrap gap-3">
                 <x-ui.action-button type="submit">Ajukan Usulan ke Pimpinan</x-ui.action-button>
+
+                <x-ui.action-button :href="route('psdm.acc-pelatihan')" variant="secondary">
+                    Lihat Dokumen ACC Pelatihan (Dok. 7)
+                </x-ui.action-button>
             </div>
         </form>
     </div>

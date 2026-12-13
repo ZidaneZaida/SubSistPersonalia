@@ -8,6 +8,7 @@
     'label',
     'error' => null,
     'hint' => 'Maks. 5 MB • Hanya PDF • Disimpan di private storage terenkripsi.',
+    'tooltip' => null,
     'required' => true,
 ])
 
@@ -15,7 +16,7 @@
     $id = 'field-'.$name;
 @endphp
 
-<x-ui.field :id="$id" :label="$label" :hint="$hint" :error="$error" :required="$required">
+<x-ui.field :id="$id" :label="$label" :hint="$hint" :tooltip="$tooltip" :error="$error" :required="$required">
     <div class="flex flex-col gap-2 border border-line-strong bg-subtle p-3">
         <div class="flex flex-wrap items-center gap-3">
             <input

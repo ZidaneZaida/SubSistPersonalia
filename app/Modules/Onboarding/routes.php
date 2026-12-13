@@ -26,6 +26,10 @@ Route::get('/calon-pegawai/berkas/{token}', [OnboardingScreenController::class, 
     ->middleware('signed')
     ->where('token', '[A-Za-z0-9\-_]+')
     ->name('calon-pegawai.berkas');
+Route::post('/calon-pegawai/berkas/{token}', [OnboardingScreenController::class, 'storeBerkasLengkap'])
+    ->middleware(['signed', 'throttle:5,1'])
+    ->where('token', '[A-Za-z0-9\-_]+')
+    ->name('calon-pegawai.berkas.store');
 
 // Layar internal Onboarding dengan MFA wajib & batas peran sesuai DESIGN.md Bagian 4.2.
 Route::middleware(['auth', 'mfa.verified'])->group(function (): void {

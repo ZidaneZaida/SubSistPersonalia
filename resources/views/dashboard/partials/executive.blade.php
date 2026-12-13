@@ -15,23 +15,35 @@
     <ol class="flex list-decimal flex-col gap-2 pl-5 text-sm">
         <li>
             <span class="font-mono text-xs text-ink-secondary">[Kompensasi]</span>
-            Draf Rekap Gaji 3 Bln (RKP-2026-Q4 • 184 pegawai)
+            <a href="{{ route('kompensasi.acc-rekap') }}" class="text-brand underline underline-offset-2">
+                Draf Rekap Gaji 3 Bln (RKP-2026-Q4 • 6 pegawai demo)
+            </a>
             <x-ui.status-badge status="Menunggu" class="ml-2" />
         </li>
         <li>
             <span class="font-mono text-xs text-ink-secondary">[PSDM]</span>
-            Usulan Rencana Pelatihan (PLT-901 • 4 peserta)
+            <a href="{{ route('psdm.acc-pelatihan') }}" class="text-brand underline underline-offset-2">
+                Usulan Rencana Pelatihan (PLT-901 • 4 peserta)
+            </a>
             <x-ui.status-badge status="Diusulkan" class="ml-2" />
         </li>
         <li>
             <span class="font-mono text-xs text-ink-secondary">[Onboarding]</span>
-            Laporan Hasil Seleksi (SEL-901 • LWK-901)
+            <a href="{{ route('onboarding.laporan-seleksi') }}" class="text-brand underline underline-offset-2">
+                Laporan Hasil Seleksi (SEL-901 • LWK-901)
+            </a>
             <x-ui.status-badge status="Menunggu" class="ml-2" />
         </li>
     </ol>
 
-    <div>
-        <x-ui.action-button>Tinjau &amp; ACC Dokumen</x-ui.action-button>
+    <div class="flex flex-wrap gap-3">
+        <x-ui.action-button :href="route('kompensasi.acc-rekap')">
+            Tinjau &amp; ACC Rekap Kompensasi
+        </x-ui.action-button>
+
+        <x-ui.action-button :href="route('kompensasi.referensi')" variant="secondary">
+            Lihat Referensi Golongan &amp; SK Jabatan
+        </x-ui.action-button>
     </div>
 </section>
 

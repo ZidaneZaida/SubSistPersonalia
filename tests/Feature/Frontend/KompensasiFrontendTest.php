@@ -7,8 +7,8 @@ use Tests\Support\ActsAsRole;
 use Tests\TestCase;
 
 /**
- * Verifikasi Sprint FE-4: lima layar Kompensasi, guard U-25, RB-04,
- * dan penandaan wajib [CONTOH FIKTIF] pada seluruh nominal.
+ * Verifikasi Sprint FE-4: lima layar Kompensasi, matriks Pendidikan x Masa Kerja,
+ * tunjangan berbasis Tingkatan Jabatan, guard U-25, RB-04, dan penandaan [CONTOH FIKTIF].
  */
 class KompensasiFrontendTest extends TestCase
 {
@@ -21,6 +21,7 @@ class KompensasiFrontendTest extends TestCase
     {
         $cases = [
             [Role::HrStaff, '/kompensasi/referensi'],
+            [Role::Executive, '/kompensasi/referensi'],
             [Role::HrStaff, '/kompensasi/gaji-pokok'],
             [Role::HrStaff, '/kompensasi/draf-rekap'],
             [Role::Executive, '/kompensasi/acc-rekap'],
@@ -30,6 +31,22 @@ class KompensasiFrontendTest extends TestCase
         foreach ($cases as [$role, $path]) {
             $this->getAs($role, $path)->assertOk();
         }
+    }
+
+    /**
+     * SCR-KOM-01 menampilkan matriks Pendidikan x Masa Kerja, Tingkatan Jabatan, dan simulator.
+     */
+    public function test_referensi_displays_education_tenure_matrix_and_position_levels(): void
+    {
+        $response = $this->getAs(Role::HrStaff, '/kompensasi/referensi');
+
+        $response->assertSee('SMA/SMK', escape: false);
+        $response->assertSee('D3', escape: false);
+        $response->assertSee('S1', escape: false);
+        $response->assertSee('S2', escape: false);
+        $response->assertSee('Tingkat 1 — Pelaksana / Staf', escape: false);
+        $response->assertSee('Tingkat 4 — Manajer / Kepala Divisi', escape: false);
+        $response->assertSee('data-compensation-simulator', escape: false);
     }
 
     /**
@@ -43,15 +60,17 @@ class KompensasiFrontendTest extends TestCase
     }
 
     /**
-     * Total gaji pokok dijumlahkan di server dan diformat dengan pemisah ribuan.
+     * Total gaji pokok dijumlahkan di server dan menampilkan Pendidikan serta Masa Kerja.
      */
     public function test_gaji_pokok_totals_are_summed_and_formatted(): void
     {
         $response = $this->getAs(Role::HrStaff, '/kompensasi/gaji-pokok');
 
-        // 9.000.000 + 9.000.000 + 9.600.000
+        // 9.000.000 + 9.000.000 + 9.900.000 + 12.600.000 + 18.300.000 + 27.600.000 = 86.400.000
+        $response->assertSee('86.400.000', escape: false);
         $response->assertSee('27.600.000', escape: false);
-        $response->assertSee('9.600.000', escape: false);
+        $response->assertSee('Pendidikan', escape: false);
+        $response->assertSee('Lama Masa Kerja', escape: false);
     }
 
     /**
@@ -59,21 +78,25 @@ class KompensasiFrontendTest extends TestCase
      */
     public function test_financial_tables_are_labelled_as_fictitious(): void
     {
-        foreach (['/kompensasi/gaji-pokok', '/kompensasi/draf-rekap'] as $path) {
+        foreach (['/kompensasi/referensi', '/kompensasi/gaji-pokok', '/kompensasi/draf-rekap'] as $path) {
             $this->getAs(Role::HrStaff, $path)->assertSee('[CONTOH FIKTIF]', escape: false);
         }
     }
 
     /**
-     * Tunjangan jabatan dihitung dari SK Jabatan, bukan dari input pengguna.
+     * Tunjangan jabatan dihitung dari Tingkatan Jabatan pada SK Jabatan (Dok. 10).
      */
-    public function test_allowance_column_reflects_sk_jabatan(): void
+    public function test_allowance_column_reflects_position_tier_sk_jabatan(): void
     {
         $response = $this->getAs(Role::HrStaff, '/kompensasi/draf-rekap');
 
-        // Staf Administrasi 300.000 x 3 = 900.000 ; Staf Gudang 250.000 x 3 = 750.000
-        $response->assertSee('900.000', escape: false);
-        $response->assertSee('750.000', escape: false);
+        $response->assertSee('Tingkatan Jabatan', escape: false);
+        $response->assertSee('1.500.000', escape: false);
+        $response->assertSee('1.200.000', escape: false);
+        $response->assertSee('3.750.000', escape: false);
+        $response->assertSee('7.500.000', escape: false);
+        $response->assertSee('13.500.000', escape: false);
+        $response->assertSee('115.350.000', escape: false);
     }
 
     /**
@@ -85,7 +108,7 @@ class KompensasiFrontendTest extends TestCase
             ->post('/kompensasi/gaji-pokok/proses', ['periode' => '11/2026'])
             ->assertSessionHasErrors(['periode' => 'Periode harus berformat tahun-bulan (YYYY-MM).']);
 
-        $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->post('/kompensasi/gaji-pokok/proses', ['periode' => '2026-11', 'role' => 'hr_staff'])
+        $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->post('/kompensasi/gaji-pokok/proses', ['periode' => '2026-11'])
             ->assertRedirect(route('kompensasi.gaji-pokok'));
     }
 
@@ -98,17 +121,49 @@ class KompensasiFrontendTest extends TestCase
 
         $response->assertSee('Dokumen Terkunci (Baca-Saja)', escape: false);
         $response->assertSee('Perubahan tidak diizinkan (RB-04)', escape: false);
+        $response->assertSee('Rp115.350.000', escape: false);
     }
 
     /**
-     * Layar distribusi tidak menampilkan dokumen bila rekap masih Draf (U-25).
+     * Simulasi alur ajukan Draf -> Guard U-25 memblokir Penggajian -> ACC Pimpinan membuka distribusi.
      */
-    public function test_distribution_hides_document_when_recap_not_approved(): void
+    public function test_draft_submission_blocks_distribution_until_executive_approves(): void
+    {
+        $hrUser = $this->userWithRole(Role::HrStaff);
+        $this->actingAs($hrUser)->withSession(['mfa_verified' => true])
+            ->post('/kompensasi/draf-rekap/ajukan')
+            ->assertRedirect(route('kompensasi.draf-rekap'));
+
+        // Guard U-25: bila status masih draf/menunggu, Penggajian melihat banner blokir
+        $this->getAs(Role::PayrollStaff, '/kompensasi/distribusi?status=draf')
+            ->assertSee('Akses Ditolak (Guard U-25)', escape: false)
+            ->assertDontSee('Unduh &amp; Tandai Diarsipkan (Rangkap 1)', escape: false);
+
+        // Pimpinan dapat mensimulasikan Menunggu ACC lalu mengesahkan kembali
+        $execUser = $this->userWithRole(Role::Executive);
+        $this->actingAs($execUser)->withSession(['mfa_verified' => true])
+            ->post('/kompensasi/acc-rekap/simulasi-draf')
+            ->assertRedirect(route('kompensasi.acc-rekap'));
+
+        $this->actingAs($execUser)->withSession(['mfa_verified' => true])
+            ->get('/kompensasi/acc-rekap')
+            ->assertSee('Sahkan (ACC) Rekap Periode Ini', escape: false);
+
+        $this->actingAs($execUser)->withSession(['mfa_verified' => true])
+            ->post('/kompensasi/acc-rekap/sahkan')
+            ->assertRedirect(route('kompensasi.acc-rekap'));
+    }
+
+    /**
+     * Layar distribusi menampilkan dokumen bila rekap sudah Di-ACC.
+     */
+    public function test_distribution_shows_document_when_recap_approved(): void
     {
         $response = $this->getAs(Role::PayrollStaff, '/kompensasi/distribusi');
 
         $response->assertDontSee('Akses Ditolak (Guard U-25)', escape: false);
         $response->assertSee('Unduh &amp; Tandai Diarsipkan (Rangkap 1)', escape: false);
+        $response->assertSee('Rp115.350.000', escape: false);
     }
 
     /**

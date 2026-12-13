@@ -22,12 +22,12 @@
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <x-ui.doc-frame
                 title="Laporan Hasil Seleksi Pelamar (Dok. 3)"
-                rangkap="RANGKAP 1 — BAG. PENGGAJIAN"
+                rangkap="DOKUMEN RESMI — ARSIP SELEKSI HRD"
                 :metadata="['ID Seleksi' => 'SEL-901', 'Lowongan' => 'LWK-901', 'Status' => 'Di-ACC (Terkunci)']"
-                total-label="Total Keseluruhan (184 Pegawai Aktif)"
-                total="Rp1.932.000.000"
-                disusun-pada="30/11/2026 10:15 WIB"
-                disahkan-pada="30/11/2026 11:30 WIB"
+                total-label="Total Pelamar Lulus"
+                total="2 pelamar"
+                disusun-pada="19/11/2026 16:00 WIB"
+                disahkan-pada="20/11/2026 14:10 WIB"
             >
                 <p class="text-sm text-ink-secondary">
                     [Slot Konten Dokumen: Daftar pelamar lulus, peringkat nilai, dan rekomendasi penerimaan]
@@ -36,9 +36,9 @@
 
             <x-ui.audit-timeline
                 :events="[
-                    ['at' => '30/11/2026 11:30 WIB', 'actor' => 'Pimpinan', 'description' => 'ACC Rekap Gaji Nov 2026 – Jan 2027', 'locked' => true],
-                    ['at' => '30/11/2026 10:15 WIB', 'actor' => 'HRD', 'description' => 'Ajukan Draf Rekap (184 pegawai) ke Pimpinan'],
-                    ['at' => '30/11/2026 09:40 WIB', 'actor' => 'HRD', 'description' => 'Proses Golongan & Gaji Pokok (1,8 dtk)'],
+                    ['at' => '20/11/2026 14:10 WIB', 'actor' => 'Pimpinan', 'description' => 'ACC Laporan Seleksi SEL-901 (LWK-901)', 'locked' => true],
+                    ['at' => '19/11/2026 16:00 WIB', 'actor' => 'HRD', 'description' => 'Susun Laporan Hasil Seleksi SEL-901'],
+                    ['at' => '18/11/2026 11:20 WIB', 'actor' => 'HRD', 'description' => 'Input nilai tes & wawancara pelamar LWK-901'],
                 ]"
             />
         </div>

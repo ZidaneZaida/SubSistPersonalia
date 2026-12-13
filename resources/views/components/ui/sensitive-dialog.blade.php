@@ -12,12 +12,12 @@
     'variant' => 'approval-confirm',
     'triggerLabel' => null,
     'triggerVariant' => 'primary',
+    'action' => null,
+    'method' => 'POST',
 ])
 @php
     $confirmVariant = $variant === 'destructive-confirm' ? 'danger' : 'primary';
 @endphp
-
-
 
 @if ($triggerLabel)
     <x-ui.action-button :variant="$triggerVariant" data-dialog-open="{{ $id }}">
@@ -46,9 +46,21 @@
                 Batal
             </x-ui.action-button>
 
-            <x-ui.action-button :variant="$confirmVariant" data-dialog-close>
-                {{ $confirmLabel }}
-            </x-ui.action-button>
+            @if ($action)
+                <form method="POST" action="{{ $action }}">
+                    @csrf
+                    @if (strtoupper($method) !== 'POST')
+                        @method($method)
+                    @endif
+                    <x-ui.action-button type="submit" :variant="$confirmVariant">
+                        {{ $confirmLabel }}
+                    </x-ui.action-button>
+                </form>
+            @else
+                <x-ui.action-button :variant="$confirmVariant" data-dialog-close>
+                    {{ $confirmLabel }}
+                </x-ui.action-button>
+            @endif
         </div>
     </div>
 </dialog>

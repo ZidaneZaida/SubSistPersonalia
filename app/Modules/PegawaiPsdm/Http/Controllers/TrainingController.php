@@ -106,4 +106,24 @@ class TrainingController
             'sertifikasi' => DemoData::sertifikasi('9000001'),
         ]);
     }
+
+    /**
+     * Validasi unggahan sertifikat pelatihan lalu kembali ke layar arsip.
+     */
+    public function storeArsip(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'no_surat_tugas' => ['required', 'string', 'max:60'],
+            'sertifikat' => ['required', 'file', 'mimes:pdf,jpg,jpeg', 'max:5120'],
+        ], [
+            'no_surat_tugas.required' => 'Nomor Surat Tugas wajib diisi.',
+            'sertifikat.required' => 'Berkas bukti pelatihan atau sertifikat wajib diunggah.',
+            'sertifikat.mimes' => 'Berkas sertifikat harus berformat PDF atau JPG.',
+            'sertifikat.max' => 'Ukuran berkas maksimal 5 MB.',
+        ]);
+
+        return redirect()
+            ->route('psdm.arsip-sertifikat')
+            ->with('status', 'Bukti sertifikat untuk '.$validated['no_surat_tugas'].' diterima pada simulasi FE (arsip permanen aktif di Milestone M6).');
+    }
 }

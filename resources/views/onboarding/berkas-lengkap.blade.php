@@ -17,7 +17,7 @@
             </div>
         @endif
 
-        <form method="POST" action="#" enctype="multipart/form-data" class="mt-6 flex flex-col gap-4" novalidate>
+        <form method="POST" action="{{ $submitUrl }}" enctype="multipart/form-data" class="mt-6 flex flex-col gap-4" novalidate>
             @csrf
 
             <x-ui.text-input

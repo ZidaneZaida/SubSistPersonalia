@@ -27,10 +27,10 @@
 
         <x-ui.doc-frame
             title="Surat Tugas Pelatihan Karyawan (Dok. 8)"
-            rangkap="RANGKAP 1 — BAG. PENGGAJIAN"
+            rangkap="DOKUMEN PENUGASAN — PEGAWAI & ARSIP PSDM"
             :metadata="['No. Surat Tugas' => $nomorSuratTugas, 'ID Pelatihan' => $usulan['id'], 'Status Usulan' => $usulan['status']]"
-            disusun-pada="30/11/2026 10:15 WIB"
-            disahkan-pada="30/11/2026 11:30 WIB"
+            disusun-pada="24/11/2026 15:10 WIB"
+            disahkan-pada="25/11/2026 09:30 WIB"
         >
             <dl class="grid gap-2 text-sm sm:grid-cols-2">
                 <div>
@@ -45,8 +45,14 @@
         </x-ui.doc-frame>
 
         <div class="flex flex-wrap items-center gap-3">
-            <x-ui.action-button :disabled="$guardBlocked" :href="$guardBlocked ? null : '#'">
-                Terbitkan Surat Tugas &amp; Arsipkan
+            @if ($role === 'hr_staff')
+                <x-ui.action-button :disabled="$guardBlocked" :href="$guardBlocked ? null : '#'">
+                    Terbitkan Surat Tugas &amp; Arsipkan
+                </x-ui.action-button>
+            @endif
+
+            <x-ui.action-button :href="route('psdm.arsip-sertifikat')" variant="secondary">
+                Buka Bukti &amp; Arsip Sertifikat
             </x-ui.action-button>
 
             @if ($guardBlocked)

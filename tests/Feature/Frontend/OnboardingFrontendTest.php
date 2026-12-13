@@ -76,35 +76,57 @@ class OnboardingFrontendTest extends TestCase
     }
 
     /**
-     * Unggahan non-PDF dan berkas melebihi 5 MB ditolak di sisi server.
+     * Unggahan CV & berkas non-PDF serta berkas melebihi 5 MB ditolak di sisi server.
      */
     public function test_application_upload_enforces_pdf_and_size_limits(): void
     {
-        $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->from('/oprec/LWK-901/lamar')
-            ->post('/oprec/LWK-901/lamar', [
-                'nama_lengkap' => 'Sari Wulandari — Demo',
-                'pendidikan' => 'S1',
-                'berkas' => UploadedFile::fake()->create('lamaran.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
-            ])
-            ->assertSessionHasErrors(['berkas' => 'Berkas harus berformat PDF.']);
+        $this->get('/oprec/LWK-901/lamar')
+            ->assertOk()
+            ->assertSee('name="cv"', escape: false)
+            ->assertSee('Curriculum Vitae / CV (PDF)', escape: false);
 
         $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->from('/oprec/LWK-901/lamar')
             ->post('/oprec/LWK-901/lamar', [
                 'nama_lengkap' => 'Sari Wulandari — Demo',
                 'pendidikan' => 'S1',
+                'berkas' => UploadedFile::fake()->create('lamaran.pdf', 400, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors(['cv' => 'Curriculum Vitae (CV) wajib diunggah sebagai syarat lamaran.']);
+
+        $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->from('/oprec/LWK-901/lamar')
+            ->post('/oprec/LWK-901/lamar', [
+                'nama_lengkap' => 'Sari Wulandari — Demo',
+                'pendidikan' => 'S1',
+                'cv' => UploadedFile::fake()->create('cv.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+                'berkas' => UploadedFile::fake()->create('lamaran.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            ])
+            ->assertSessionHasErrors([
+                'cv' => 'CV harus berformat PDF.',
+                'berkas' => 'Berkas harus berformat PDF.',
+            ]);
+
+        $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->from('/oprec/LWK-901/lamar')
+            ->post('/oprec/LWK-901/lamar', [
+                'nama_lengkap' => 'Sari Wulandari — Demo',
+                'pendidikan' => 'S1',
+                'cv' => UploadedFile::fake()->create('cv.pdf', 6000, 'application/pdf'),
                 'berkas' => UploadedFile::fake()->create('lamaran.pdf', 6000, 'application/pdf'),
             ])
-            ->assertSessionHasErrors(['berkas' => 'Ukuran berkas maksimal 5 MB.']);
+            ->assertSessionHasErrors([
+                'cv' => 'Ukuran CV maksimal 5 MB.',
+                'berkas' => 'Ukuran berkas maksimal 5 MB.',
+            ]);
     }
 
     /**
-     * Lamaran valid diterima sebagai draf dan pelamar kembali ke formulir.
+     * Lamaran valid dengan CV & berkas PDF diterima sebagai draf dan pelamar kembali ke formulir.
      */
     public function test_valid_application_is_accepted(): void
     {
         $this->actingAs($this->userWithRole(Role::HrStaff))->withSession(['mfa_verified' => true])->post('/oprec/LWK-901/lamar', [
             'nama_lengkap' => 'Sari Wulandari — Demo',
             'pendidikan' => 'S1',
+            'cv' => UploadedFile::fake()->create('cv.pdf', 300, 'application/pdf'),
             'berkas' => UploadedFile::fake()->create('lamaran.pdf', 400, 'application/pdf'),
         ])
             ->assertRedirect(route('oprec.form', ['lowongan' => 'LWK-901']))
