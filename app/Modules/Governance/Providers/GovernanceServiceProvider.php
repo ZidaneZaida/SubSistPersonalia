@@ -5,7 +5,7 @@ namespace App\Modules\Governance\Providers;
 use App\Modules\Support\ModuleServiceProvider;
 
 /**
- * Registers routes and resources for the Governance module (Auth, MFA, RBAC, Audit).
+ * Registers routes and resources for the Governance module (Auth, RBAC, Audit).
  */
 class GovernanceServiceProvider extends ModuleServiceProvider
 {

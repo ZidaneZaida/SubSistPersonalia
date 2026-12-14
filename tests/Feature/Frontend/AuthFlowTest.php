@@ -6,30 +6,28 @@ use App\Models\User;
 use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
- * Verifikasi alur autentikasi nyata: kata sandi → MFA TOTP → sesi terverifikasi.
+ * Verifikasi alur autentikasi nyata: login Email/NIP -> Beranda -> Keamanan Akun -> Audit Log.
  */
 class AuthFlowTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * Buat akun HRD dengan rahasia TOTP tertentu untuk diuji.
+     * Buat akun HRD contoh untuk pengujian autentikasi.
      */
-    private function hrUser(string $secret = 'JBSWY3DPEHPK3PXP'): User
+    private function hrUser(): User
     {
         return User::factory()->role(Role::HrStaff)->create([
             'email' => 'hrd@pt-abc.test',
             'password' => Hash::make('Personalia#2026'),
-            'mfa_secret' => $secret,
         ]);
     }
 
     /**
-     * Kredensial salah ditolak dengan pesan generik tanpa membocorkan akun.
+     * Kredensial salah ditolak dengan pesan generik tanpa membocorkan akun serta tercatat di audit.
      */
     public function test_wrong_password_is_rejected_with_generic_message(): void
     {
@@ -45,6 +43,11 @@ class AuthFlowTest extends TestCase
             'identity' => 'Kredensial tidak cocok. Periksa kembali identitas dan kata sandi Anda.',
         ]);
         $this->assertGuest();
+
+        $this->assertDatabaseHas('audit_perubahan', [
+            'tabel_terdampak' => 'users',
+            'aksi' => 'LOGIN_FAILED',
+        ]);
     }
 
     /**
@@ -65,94 +68,78 @@ class AuthFlowTest extends TestCase
     }
 
     /**
-     * Kredensial benar mengarahkan ke tantangan MFA, bukan langsung beranda.
+     * Kredensial benar langsung mengarahkan ke beranda tanpa tantangan kedua.
      */
-    public function test_valid_credentials_redirect_to_mfa_challenge(): void
+    public function test_valid_credentials_redirect_to_beranda(): void
     {
-        $this->hrUser();
+        $user = $this->hrUser();
 
         $this->post('/login', [
             'identity' => 'hrd@pt-abc.test',
             'password' => 'Personalia#2026',
-        ])->assertRedirect(route('mfa.challenge'));
+        ])->assertRedirect(route('beranda'));
 
         $this->assertAuthenticated();
+        $this->get('/beranda')->assertOk();
+        $this->assertDatabaseHas('audit_perubahan', [
+            'tabel_terdampak' => 'users',
+            'id_baris' => (string) $user->id,
+            'aksi' => 'LOGIN_SUCCESS',
+        ]);
     }
 
     /**
-     * Beranda tidak dapat dibuka sebelum MFA selesai (NFR-02).
+     * Pegawai dapat masuk menggunakan NIP maupun email.
      */
-    public function test_beranda_is_blocked_before_mfa_verification(): void
+    public function test_employee_can_login_using_nip(): void
     {
-        $user = $this->hrUser();
-
-        $this->actingAs($user)
-            ->get('/beranda')
-            ->assertRedirect(route('mfa.challenge'));
-    }
-
-    /**
-     * Kode MFA yang salah ditolak dan sesi tetap belum terverifikasi.
-     */
-    public function test_invalid_totp_code_is_rejected(): void
-    {
-        $user = $this->hrUser();
-
-        $this->actingAs($user)->post('/mfa/challenge', ['code' => '000000'])
-            ->assertSessionHasErrors(['code']);
-
-        $this->actingAs($user)->get('/beranda')->assertRedirect(route('mfa.challenge'));
-    }
-
-    /**
-     * Kode TOTP yang benar membuka beranda.
-     */
-    public function test_valid_totp_code_unlocks_beranda(): void
-    {
-        $secret = 'JBSWY3DPEHPK3PXP';
-        $user = $this->hrUser($secret);
-        $code = (new Google2FA)->getCurrentOtp($secret);
-
-        $this->withSession(['mfa_verified' => true])
-            ->actingAs($user)
-            ->get('/beranda')
-            ->assertOk();
-
-        $this->withSession([])->actingAs($user)->post('/mfa/challenge', ['code' => $code])
-            ->assertRedirect(route('beranda'));
-    }
-
-    /**
-     * Peran tanpa kewajiban MFA (Pegawai) langsung masuk beranda setelah login.
-     */
-    public function test_employee_role_without_mfa_goes_straight_to_beranda(): void
-    {
-        User::factory()->role(Role::Employee)->create([
+        $employee = User::factory()->role(Role::Employee)->create([
             'email' => 'pegawai@pt-abc.test',
+            'nip' => '2026001',
             'password' => Hash::make('Personalia#2026'),
-            'mfa_secret' => null,
         ]);
 
         $this->post('/login', [
-            'identity' => 'pegawai@pt-abc.test',
+            'identity' => '2026001',
             'password' => 'Personalia#2026',
         ])->assertRedirect(route('beranda'));
 
+        $this->assertAuthenticatedAs($employee);
         $this->get('/beranda')->assertOk();
     }
 
     /**
-     * Logout mematikan sesi dan mengembalikan pengguna ke landing page.
+     * Halaman login bersih dari akun demo/placeholder maupun referensi MFA, dan rute MFA tidak terdaftar.
+     */
+    public function test_login_page_does_not_expose_demo_credentials_or_mfa(): void
+    {
+        $response = $this->get('/login');
+
+        $response->assertOk();
+        $response->assertDontSee('pt-abc.test', escape: false);
+        $response->assertDontSee('Akun demo', escape: false);
+        $response->assertDontSee('Personalia#2026', escape: false);
+        $response->assertDontSee('MFA', escape: false);
+
+        $this->actingAs($this->hrUser())->get('/mfa/challenge')->assertNotFound();
+    }
+
+    /**
+     * Logout mematikan sesi, mengembalikan pengguna ke landing page, dan mencatat LOGOUT.
      */
     public function test_logout_invalidates_session(): void
     {
         $user = $this->hrUser();
 
-        $this->actingAs($user)->withSession(['mfa_verified' => true])
+        $this->actingAs($user)
             ->post('/logout')
             ->assertRedirect(route('landing'));
 
         $this->assertGuest();
+        $this->assertDatabaseHas('audit_perubahan', [
+            'id_baris' => (string) $user->id,
+            'aksi' => 'LOGOUT',
+        ]);
     }
 
     /**
@@ -169,6 +156,30 @@ class AuthFlowTest extends TestCase
         ])->assertSessionHasErrors(['identity' => 'Kredensial tidak cocok. Periksa kembali identitas dan kata sandi Anda.']);
 
         $this->assertGuest();
+    }
+
+    /**
+     * Pengguna dapat mengubah kata sandinya di layar Keamanan Akun.
+     */
+    public function test_authenticated_user_can_update_password(): void
+    {
+        $employee = User::factory()->role(Role::Employee)->create([
+            'password' => Hash::make('Personalia#2026'),
+        ]);
+
+        $this->actingAs($employee)->post('/akun/keamanan/password', [
+            'current_password' => 'Personalia#2026',
+            'password' => 'PersonaliaBaru#2027',
+            'password_confirmation' => 'PersonaliaBaru#2027',
+        ])->assertRedirect(route('akun.keamanan'))
+            ->assertSessionHas('status');
+
+        $employee->refresh();
+        $this->assertTrue(Hash::check('PersonaliaBaru#2027', $employee->password));
+        $this->assertDatabaseHas('audit_perubahan', [
+            'id_baris' => (string) $employee->id,
+            'aksi' => 'PASSWORD_CHANGED',
+        ]);
     }
 
     /**

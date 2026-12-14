@@ -8,7 +8,6 @@
     'title' => null,
     'role' => null,
     'roleLabel' => null,
-    'mfaVerified' => false,
     'breadcrumb' => [],
 ])
 
@@ -56,8 +55,6 @@
                         <span>{{ $roleLabel }}</span>
                         <span aria-hidden="true">•</span>
                     @endif
-                    <span>{{ $mfaVerified ? 'MFA: Terverifikasi' : 'MFA: Belum' }}</span>
-                    <span aria-hidden="true">•</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="underline underline-offset-2 hover:text-brand">Keluar Sesi</button>

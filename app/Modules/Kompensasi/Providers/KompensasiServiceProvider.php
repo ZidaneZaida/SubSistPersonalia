@@ -2,10 +2,13 @@
 
 namespace App\Modules\Kompensasi\Providers;
 
+use App\Modules\Kompensasi\Models\RekapGaji;
+use App\Modules\Kompensasi\Policies\RekapPolicy;
 use App\Modules\Support\ModuleServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 /**
- * Registers routes and resources for the Kompensasi module (Event 3).
+ * Mendaftarkan rute, resource, dan Policy Guard U-25 untuk modul Kompensasi (Event 3).
  */
 class KompensasiServiceProvider extends ModuleServiceProvider
 {
@@ -17,5 +20,15 @@ class KompensasiServiceProvider extends ModuleServiceProvider
     protected function moduleSlug(): string
     {
         return 'kompensasi';
+    }
+
+    /**
+     * Daftarkan rute modul dan Policy pengesahan rekap gaji.
+     */
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(RekapGaji::class, RekapPolicy::class);
     }
 }

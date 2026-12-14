@@ -17,12 +17,12 @@ use Illuminate\Notifications\Notifiable;
  * Kolom `role` disimpan sebagai string dan dibaca lewat `roleEnum()` agar
  * nilai lama yang tidak dikenal tidak menggagalkan seluruh layar internal.
  *
+ * @property string|null $nip NIP pegawai untuk login & tautan Buku Induk.
  * @property string $role Nilai mentah peran RBAC pada kolom `users.role`.
- * @property string|null $mfa_secret Rahasia TOTP terenkripsi (null bila MFA tidak wajib).
  * @property bool $is_active Status akun; akun nonaktif ditolak saat login.
  */
-#[Fillable(['name', 'email', 'password', 'role', 'mfa_secret', 'is_active', 'last_login_at'])]
-#[Hidden(['password', 'remember_token', 'mfa_secret'])]
+#[Fillable(['name', 'email', 'nip', 'password', 'role', 'is_active', 'last_login_at'])]
+#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -39,7 +39,6 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
-            'mfa_secret' => 'encrypted',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
         ];
@@ -54,13 +53,5 @@ class User extends Authenticatable
     public function roleEnum(): Role
     {
         return Role::fromValue((string) $this->getRawOriginal('role')) ?? Role::Employee;
-    }
-
-    /**
-     * Akun berisiko tinggi wajib menyelesaikan tantangan MFA sebelum masuk.
-     */
-    public function requiresMfa(): bool
-    {
-        return $this->roleEnum()->requiresMfa();
     }
 }

@@ -30,19 +30,19 @@ final class Navigation
                 ],
             ],
             [
-                'label' => 'Modul 1: Onboarding',
+                'label' => 'Onboarding',
                 'items' => [
                     ['label' => 'Kelola Lowongan (Oprec)', 'route' => 'onboarding.lowongan', 'screen' => 'SCR-ONB-03', 'roles' => [Role::HrStaff->value]],
                     ['label' => 'Pelamar & Penilaian Seleksi', 'route' => 'onboarding.seleksi', 'screen' => 'SCR-ONB-04', 'roles' => [Role::HrStaff->value]],
                     ['label' => 'Laporan & ACC Seleksi', 'route' => 'onboarding.laporan-seleksi', 'screen' => 'SCR-ONB-05', 'roles' => [Role::HrStaff->value, Role::Executive->value]],
-                    ['label' => 'SK Penerimaan (1/2 Rangkap)', 'route' => 'onboarding.sk-penerimaan', 'screen' => 'SCR-ONB-06', 'roles' => [Role::HrStaff->value]],
+                    ['label' => 'SK Penerimaan (PDF Digital)', 'route' => 'onboarding.sk-penerimaan', 'screen' => 'SCR-ONB-06', 'roles' => [Role::HrStaff->value]],
                     ['label' => 'Verifikasi Berkas → Induk', 'route' => 'onboarding.verifikasi', 'screen' => 'SCR-ONB-08', 'roles' => [Role::HrStaff->value]],
                 ],
             ],
             [
-                'label' => 'Modul 2: Pegawai & PSDM',
+                'label' => 'Pegawai & PSDM',
                 'items' => [
-                    ['label' => 'Buku Induk (s/d 200)', 'route' => 'pegawai.buku-induk', 'screen' => 'SCR-EMP-01', 'roles' => [Role::HrStaff->value, Role::Executive->value]],
+                    ['label' => 'Buku Induk Pegawai', 'route' => 'pegawai.buku-induk', 'screen' => 'SCR-EMP-01', 'roles' => [Role::HrStaff->value, Role::Executive->value]],
                     ['label' => 'Usulan Pelatihan (PSDM)', 'route' => 'psdm.pelatihan', 'screen' => 'SCR-PSD-01', 'roles' => [Role::HrStaff->value]],
                     ['label' => 'Usulan & ACC Pelatihan', 'route' => 'psdm.acc-pelatihan', 'screen' => 'SCR-PSD-02', 'roles' => [Role::Executive->value]],
                     ['label' => 'Surat Tugas Pelatihan', 'route' => 'psdm.surat-tugas', 'screen' => 'SCR-PSD-03', 'roles' => [Role::HrStaff->value, Role::Employee->value]],
@@ -50,7 +50,7 @@ final class Navigation
                 ],
             ],
             [
-                'label' => 'Modul 3: Kompensasi',
+                'label' => 'Kompensasi',
                 'items' => [
                     ['label' => 'SK Jabatan & Golongan', 'route' => 'kompensasi.referensi', 'screen' => 'SCR-KOM-01', 'roles' => [Role::HrStaff->value, Role::Executive->value]],
                     ['label' => 'Proses Golongan & Gaji Pokok', 'route' => 'kompensasi.gaji-pokok', 'screen' => 'SCR-KOM-02', 'roles' => [Role::HrStaff->value]],
@@ -60,7 +60,7 @@ final class Navigation
                 ],
             ],
             [
-                'label' => 'Modul 4: Governance',
+                'label' => 'Keamanan & Audit',
                 'items' => [
                     ['label' => 'Log Audit & Akses Sensitif', 'route' => 'governance.audit-log', 'screen' => 'SCR-GOV-01', 'roles' => [Role::SysAdmin->value, Role::Executive->value]],
                     ['label' => 'Manajemen Akun & Peran', 'route' => 'governance.pengguna', 'screen' => 'SCR-GOV-02', 'roles' => [Role::SysAdmin->value]],
@@ -69,7 +69,7 @@ final class Navigation
             [
                 'label' => 'Akun',
                 'items' => [
-                    ['label' => 'Keamanan Akun & MFA', 'route' => 'akun.keamanan', 'screen' => 'SCR-AUTH-03', 'roles' => $all],
+                    ['label' => 'Keamanan Akun', 'route' => 'akun.keamanan', 'screen' => 'SCR-AUTH-03', 'roles' => $all],
                 ],
             ],
         ];

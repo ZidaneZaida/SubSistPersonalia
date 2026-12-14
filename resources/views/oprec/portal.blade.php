@@ -1,6 +1,6 @@
 {{--
     SCR-ONB-01 — Portal Lowongan Kerja (Oprec) Publik.
-    Hanya menampilkan lowongan aktif; tanpa data pelamar maupun statistik internal.
+    Hanya menampilkan lowongan berstatus Buka; tanpa data pelamar maupun statistik internal.
 --}}
 <x-layouts.public title="Pengumuman Lowongan Kerja (Oprec)">
     <x-slot:nav>
@@ -15,21 +15,21 @@
         @forelse ($lowongan as $item)
             <article class="border border-line bg-card p-6">
                 <p class="font-mono text-xs text-brand">
-                    {{ $item['kode'] }}
+                    {{ $item->id_lowongan }}
                     <span class="text-ink-secondary" aria-hidden="true"> • </span>
-                    Dibuka: <span class="text-ink-primary">{{ $item['dibuka'] }}</span>
+                    Periode: <span class="text-ink-primary">{{ $item->tgl_buka_oprec->format('d/m/Y') }} – {{ $item->tgl_tutup_oprec->format('d/m/Y') }}</span>
                     <span class="text-ink-secondary" aria-hidden="true"> • </span>
-                    Pendidikan: <span class="text-ink-primary">{{ $item['pendidikan'] }}</span>
+                    Pendidikan Min.: <span class="text-ink-primary">{{ $item->kualifikasi_pendidikan }}</span>
                 </p>
 
                 <h2 class="mt-3 text-lg font-semibold">
-                    {{ $item['judul'] }} — {{ $item['divisi'] }}
+                    {{ $item->posisi }} — {{ $item->divisi?->nama_divisi ?? $item->id_divisi }}
                 </h2>
 
-                <p class="mt-2 max-w-3xl text-sm text-ink-secondary">{{ $item['deskripsi'] }}</p>
+                <p class="mt-2 max-w-3xl text-sm text-ink-secondary">{{ $item->info_oprec }}</p>
 
                 <div class="mt-4">
-                    <x-ui.action-button :href="route('oprec.form', ['lowongan' => $item['kode']])">
+                    <x-ui.action-button :href="route('oprec.form', ['lowongan' => $item->id_lowongan])">
                         Lamar Posisi
                     </x-ui.action-button>
                 </div>

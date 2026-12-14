@@ -12,8 +12,7 @@
 
         <p class="mt-4 max-w-2xl text-sm text-ink-secondary">
             Sistem ini memindahkan Buku Induk fisik, map berkas lamaran, dan rekap gaji manual ke
-            satu basis data terpusat. Kapasitas yang ditangani hingga 200 pegawai aktif per periode
-            rekapitulasi tiga bulanan.
+            satu basis data terpusat dengan alur rekapitulasi bulanan dan jejak audit yang dapat dipertanggungjawabkan.
         </p>
 
         <div class="mt-8 flex flex-wrap gap-3">
@@ -36,7 +35,7 @@
                     <h3 class="text-base font-semibold">Penerimaan Pegawai</h3>
                     <p class="text-sm text-ink-secondary">
                         Pengumuman Oprec, lamaran PDF, penilaian seleksi, ACC Pimpinan, SK Penerimaan
-                        dua rangkap, hingga pencatatan ke Buku Induk.
+                        PDF digital ber-QR, hingga pencatatan ke Buku Induk.
                     </p>
                 </article>
 
@@ -53,7 +52,7 @@
                     <p class="text-xs font-mono text-ink-secondary">EVENT 3</p>
                     <h3 class="text-base font-semibold">Kompensasi</h3>
                     <p class="text-sm text-ink-secondary">
-                        Referensi SK Jabatan dan skala golongan, perhitungan gaji pokok tiga bulan,
+                        Referensi SK Jabatan dan skala golongan, perhitungan gaji pokok bulanan,
                         tunjangan jabatan, ACC rekap, dan distribusi ke Bagian Penggajian.
                     </p>
                 </article>

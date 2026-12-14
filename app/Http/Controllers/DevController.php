@@ -3,15 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Modules\Onboarding\Models\LowonganOprec;
+use App\Modules\Onboarding\Models\PelamarOnboarding;
+use App\Modules\PegawaiPsdm\Models\BukuIndukPegawai;
 use App\Support\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 /**
- * Alat bantu pengembangan: indeks layar & simulasi masuk per peran.
+ * Alat bantu pengembangan: indeks layar & masuk cepat per peran.
  *
  * Seluruh method hanya boleh diakses pada lingkungan lokal/pengujian
  * (ditegakkan pada pendaftaran rute); tidak pernah terdaftar di produksi.
@@ -23,14 +27,28 @@ class DevController extends Controller
      */
     public function screens(): View
     {
+        $sampleLowongan = Schema::hasTable('lowongan_oprec')
+            ? LowonganOprec::query()->terbuka()->orderBy('id_lowongan')->value('id_lowongan')
+            : null;
+
+        $sampleNip = Schema::hasTable('buku_induk_pegawai')
+            ? BukuIndukPegawai::query()->orderBy('nip')->value('nip')
+            : null;
+
+        $sampleSkPelamar = Schema::hasTable('pelamar_onboarding')
+            ? PelamarOnboarding::query()->whereNotNull('no_sk_penerimaan')->orderByDesc('tgl_sk_penerimaan')->value('id_pelamar')
+            : null;
+
+        $signedDossier = is_string($sampleSkPelamar) && $sampleSkPelamar !== ''
+            ? URL::temporarySignedRoute('calon-pegawai.berkas', now()->addDay(), ['token' => $sampleSkPelamar])
+            : null;
+
         return view('dev.screens', [
             'roles' => Role::cases(),
             'screens' => $this->screenIndex(),
-            'signedDossier' => URL::temporarySignedRoute(
-                'calon-pegawai.berkas',
-                now()->addDay(),
-                ['token' => 'DEMO-TOKEN'],
-            ),
+            'sampleLowongan' => $sampleLowongan,
+            'sampleNip' => $sampleNip,
+            'signedDossier' => $signedDossier,
         ]);
     }
 
@@ -43,12 +61,11 @@ class DevController extends Controller
 
         if ($user === null) {
             return redirect()->route('dev.screens')
-                ->withErrors(['role' => 'Akun demo untuk peran '.$role->label().' belum di-seed. Jalankan: php artisan db:seed']);
+                ->withErrors(['role' => 'Akun untuk peran '.$role->label().' belum di-seed. Jalankan: php artisan db:seed']);
         }
 
         Auth::login($user);
         $request->session()->regenerate();
-        $request->session()->put('mfa_verified', true);
 
         return redirect()->route('beranda');
     }
@@ -62,9 +79,8 @@ class DevController extends Controller
     {
         return [
             ['screen' => 'SCR-AUTH-01', 'name' => 'Masuk (Login)', 'route' => 'login', 'roles' => 'Publik', 'guard' => 'guest + throttle'],
-            ['screen' => 'SCR-AUTH-02', 'name' => 'Verifikasi MFA', 'route' => 'mfa.challenge', 'roles' => 'Peran wajib MFA', 'guard' => 'auth + TOTP'],
-            ['screen' => 'SCR-AUTH-03', 'name' => 'Keamanan Akun & MFA', 'route' => 'akun.keamanan', 'roles' => 'Semua peran', 'guard' => 'auth + mfa.verified'],
-            ['screen' => 'SCR-CORE-01', 'name' => 'Beranda Operasional', 'route' => 'beranda', 'roles' => 'Semua peran', 'guard' => 'auth + mfa.verified'],
+            ['screen' => 'SCR-AUTH-03', 'name' => 'Keamanan Akun', 'route' => 'akun.keamanan', 'roles' => 'Semua peran', 'guard' => 'auth'],
+            ['screen' => 'SCR-CORE-01', 'name' => 'Beranda Operasional', 'route' => 'beranda', 'roles' => 'Semua peran', 'guard' => 'auth'],
             ['screen' => 'SCR-ONB-01', 'name' => 'Portal Oprec Publik', 'route' => 'oprec.index', 'roles' => 'Publik', 'guard' => '—'],
             ['screen' => 'SCR-ONB-02', 'name' => 'Formulir Lamaran', 'route' => 'oprec.form', 'roles' => 'Publik', 'guard' => 'throttle'],
             ['screen' => 'SCR-ONB-03', 'name' => 'Kelola Lowongan', 'route' => 'onboarding.lowongan', 'roles' => 'HRD', 'guard' => 'role:hr_staff'],
@@ -73,7 +89,7 @@ class DevController extends Controller
             ['screen' => 'SCR-ONB-06', 'name' => 'SK Penerimaan', 'route' => 'onboarding.sk-penerimaan', 'roles' => 'HRD', 'guard' => 'role:hr_staff + U-06'],
             ['screen' => 'SCR-ONB-08', 'name' => 'Verifikasi → Buku Induk', 'route' => 'onboarding.verifikasi', 'roles' => 'HRD', 'guard' => 'role:hr_staff'],
             ['screen' => 'SCR-EMP-01', 'name' => 'Buku Induk Pegawai', 'route' => 'pegawai.buku-induk', 'roles' => 'HRD, Pimpinan', 'guard' => 'role:hr_staff,executive'],
-            ['screen' => 'SCR-EMP-02', 'name' => 'Profil Detail Pegawai', 'route' => 'pegawai.profil', 'roles' => 'HRD, Pimpinan', 'guard' => 'role + masking PII'],
+            ['screen' => 'SCR-EMP-02', 'name' => 'Profil Detail Pegawai', 'route' => 'pegawai.profil', 'roles' => 'HRD, Pimpinan, Pegawai (NIP sendiri)', 'guard' => 'Policy + masking PII'],
             ['screen' => 'SCR-PSD-01', 'name' => 'Usulan Pelatihan', 'route' => 'psdm.pelatihan', 'roles' => 'HRD', 'guard' => 'role:hr_staff + RB-01'],
             ['screen' => 'SCR-PSD-02', 'name' => 'ACC Rencana Pelatihan', 'route' => 'psdm.acc-pelatihan', 'roles' => 'HRD, Pimpinan', 'guard' => 'role:hr_staff,executive'],
             ['screen' => 'SCR-PSD-03', 'name' => 'Surat Tugas', 'route' => 'psdm.surat-tugas', 'roles' => 'HRD, Pegawai', 'guard' => 'role:hr_staff,employee + U-13'],

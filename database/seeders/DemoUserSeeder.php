@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Support\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use PragmaRX\Google2FA\Google2FA;
 
 /**
  * Akun demo untuk pengujian alur autentikasi di lingkungan lokal.
@@ -30,14 +29,13 @@ class DemoUserSeeder extends Seeder
             return;
         }
 
-        $google2fa = new Google2FA;
         $accounts = [
-            ['email' => 'hrd@pt-abc.test', 'name' => 'Bagian Personalia (HRD) — Demo', 'role' => Role::HrStaff],
-            ['email' => 'pimpinan@pt-abc.test', 'name' => 'Pimpinan / Atasan — Demo', 'role' => Role::Executive],
-            ['email' => 'penggajian@pt-abc.test', 'name' => 'Bagian Penggajian — Demo', 'role' => Role::PayrollStaff],
-            ['email' => 'admin@pt-abc.test', 'name' => 'Admin Sistem — Demo', 'role' => Role::SysAdmin],
-            ['email' => 'pegawai@pt-abc.test', 'name' => 'Raka Pratama — Demo', 'role' => Role::Employee],
-            ['email' => 'pelamar@pt-abc.test', 'name' => 'Sari Wulandari — Demo', 'role' => Role::Applicant],
+            ['email' => 'hrd@pt-abc.test', 'name' => 'Bagian Personalia (HRD) — Demo', 'role' => Role::HrStaff, 'nip' => null],
+            ['email' => 'pimpinan@pt-abc.test', 'name' => 'Pimpinan — Demo', 'role' => Role::Executive, 'nip' => null],
+            ['email' => 'penggajian@pt-abc.test', 'name' => 'Bagian Penggajian — Demo', 'role' => Role::PayrollStaff, 'nip' => null],
+            ['email' => 'admin@pt-abc.test', 'name' => 'Admin Sistem — Demo', 'role' => Role::SysAdmin, 'nip' => null],
+            ['email' => 'pegawai@pt-abc.test', 'name' => 'Raka Pratama — Demo', 'role' => Role::Employee, 'nip' => '2026001'],
+            ['email' => 'pelamar@pt-abc.test', 'name' => 'Sari Wulandari — Demo', 'role' => Role::Applicant, 'nip' => null],
         ];
 
         foreach ($accounts as $account) {
@@ -45,9 +43,9 @@ class DemoUserSeeder extends Seeder
                 ['email' => $account['email']],
                 [
                     'name' => $account['name'],
+                    'nip' => $account['nip'],
                     'password' => Hash::make(self::PASSWORD),
                     'role' => $account['role'],
-                    'mfa_secret' => $account['role']->requiresMfa() ? $google2fa->generateSecretKey() : null,
                     'is_active' => true,
                     'email_verified_at' => now(),
                 ],

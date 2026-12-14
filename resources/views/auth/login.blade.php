@@ -1,5 +1,5 @@
 {{--
-    SCR-AUTH-01 — Masuk (Login).
+    SCR-AUTH-01 — Masuk (Login) melalui Email atau NIP.
     Pesan error selalu generik-aman (OWASP ASVS 5.0 L2, prinsip P-06):
     tidak membocorkan keberadaan akun.
 --}}
@@ -20,12 +20,13 @@
 
             <x-ui.text-input
                 name="identity"
-                label="Email Perusahaan"
-                type="email"
+                label="Email atau NIP"
+                type="text"
+                maxlength="100"
                 :value="old('identity')"
                 :error="$errors->first('identity')"
-                hint="Gunakan email internal yang terdaftar pada Admin Sistem."
-                tooltip="Akun dibuat oleh Admin Sistem. Hubungi Bagian Personalia bila belum menerima akses."
+                hint="Gunakan email perusahaan atau NIP pegawai yang terdaftar."
+                tooltip="Pegawai dapat masuk memakai email atau NIP (X(20)). Akun internal dikelola oleh Admin Sistem."
                 autocomplete="username"
                 required
             />
@@ -34,8 +35,10 @@
                 name="password"
                 label="Kata Sandi"
                 type="password"
+                maxlength="255"
                 :error="$errors->first('password')"
                 hint="Minimal 12 karakter (OWASP ASVS L2)."
+                tooltip="Minimal 12 karakter untuk keamanan akun internal dan data pribadi pegawai."
                 autocomplete="current-password"
                 required
             />
@@ -54,19 +57,8 @@
             Lihat Portal Lowongan Kerja (Oprec) Publik
         </a>
 
-        @if (app()->environment(['local', 'testing']))
-            <div class="border border-line bg-subtle p-3 text-xs text-ink-secondary">
-                <p class="font-semibold text-ink-primary">Akun demo (lingkungan lokal)</p>
-                <p class="mt-1 font-mono">hrd@pt-abc.test · pimpinan@pt-abc.test · penggajian@pt-abc.test</p>
-                <p class="font-mono">admin@pt-abc.test · pegawai@pt-abc.test · pelamar@pt-abc.test</p>
-                <p class="mt-1">Sandi: <span class="font-mono">Personalia#2026</span> · kode MFA tampil di layar berikutnya.</p>
-            </div>
-        @endif
-
         <p class="border-t border-line pt-4 text-xs text-ink-secondary">
-            Dilindungi autentikasi sesi &amp; MFA wajib untuk peran HRD, Pimpinan, Penggajian,
-            dan Admin Sistem (OWASP ASVS L2).
+            Dilindungi autentikasi sesi, pembatasan percobaan masuk, dan kontrol akses berbasis peran (RBAC).
         </p>
     </div>
 </x-layouts.guest>
-

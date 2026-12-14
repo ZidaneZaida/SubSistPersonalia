@@ -45,7 +45,6 @@ class AuthorizationMatrixTest extends TestCase
         $user = User::factory()->role($role)->create();
 
         $this->actingAs($user)
-            ->withSession(['mfa_verified' => true])
             ->get($path)
             ->assertForbidden();
     }
@@ -69,7 +68,6 @@ class AuthorizationMatrixTest extends TestCase
             $user = User::factory()->role($role)->create();
 
             $this->actingAs($user)
-                ->withSession(['mfa_verified' => true])
                 ->get($path)
                 ->assertOk();
         }
@@ -83,7 +81,6 @@ class AuthorizationMatrixTest extends TestCase
         $user = User::factory()->role(Role::PayrollStaff)->create();
 
         $response = $this->actingAs($user)
-            ->withSession(['mfa_verified' => true])
             ->get('/beranda');
 
         $response->assertDontSee('/kompensasi/draf-rekap', escape: false);

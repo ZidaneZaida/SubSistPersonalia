@@ -3,6 +3,11 @@
 namespace Tests\Feature\Frontend;
 
 use App\Modules\Governance\Support\Navigation;
+use App\Modules\Kompensasi\Models\SkalaGolongan;
+use App\Modules\Kompensasi\Models\SkJabatan;
+use App\Modules\Onboarding\Models\Divisi;
+use App\Modules\Onboarding\Models\LowonganOprec;
+use App\Modules\PegawaiPsdm\Models\BukuIndukPegawai;
 use App\Support\Role;
 use Tests\Support\ActsAsRole;
 use Tests\TestCase;
@@ -14,6 +19,61 @@ use Tests\TestCase;
 class CrossScreenAuditTest extends TestCase
 {
     use ActsAsRole;
+
+    /**
+     * Siapkan lowongan aktif contoh agar layar publik `/oprec/LWK-901/lamar` teruji nyata.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Divisi::query()->firstOrCreate(
+            ['id_divisi' => 'DIV-01'],
+            ['nama_divisi' => 'Sumber Daya Manusia & Umum', 'kepala_divisi' => 'Raka Pratama'],
+        );
+
+        LowonganOprec::query()->firstOrCreate(
+            ['id_lowongan' => 'LWK-901'],
+            [
+                'id_divisi' => 'DIV-01',
+                'posisi' => 'Staf Administrasi',
+                'info_oprec' => 'Lowongan contoh audit lintas layar.',
+                'kualifikasi_pendidikan' => 'D3',
+                'tgl_buka_oprec' => now()->subDay()->toDateString(),
+                'tgl_tutup_oprec' => now()->addDays(14)->toDateString(),
+                'status_lowongan' => 'Buka',
+            ],
+        );
+
+        SkalaGolongan::query()->firstOrCreate(
+            ['kode_golongan' => '1A'],
+            ['pendidikan_acuan' => 'SMA/SMK', 'gaji_pokok_golongan' => 3000000],
+        );
+
+        SkJabatan::query()->firstOrCreate(
+            ['id_jabatan' => 'JAB-01'],
+            [
+                'id_divisi' => 'DIV-01',
+                'no_sk_jabatan' => 'SK-JAB/2026/001',
+                'nama_jabatan' => 'Staf Administrasi Personalia',
+                'nominal_tunjangan_jabatan' => 750000,
+                'tgl_berlaku' => '2026-01-01',
+            ],
+        );
+
+        BukuIndukPegawai::query()->firstOrCreate(
+            ['nip' => '9000001'],
+            [
+                'kode_golongan' => '1A',
+                'id_jabatan' => 'JAB-01',
+                'id_divisi' => 'DIV-01',
+                'nama_pegawai' => 'Raka Pratama — Audit',
+                'pendidikan' => 'SMA/SMK',
+                'tgl_masuk_kerja' => now()->subYears(2)->toDateString(),
+                'status_pegawai' => 'Aktif',
+            ],
+        );
+    }
 
     /**
      * Pasangan peran ↔ layar yang sah, dipakai berulang pada audit.

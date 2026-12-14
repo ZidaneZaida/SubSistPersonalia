@@ -34,7 +34,7 @@ class AuthFrontendTest extends TestCase
     public function test_role_label_is_rendered_on_top_bar(): void
     {
         $this->getAs(Role::Executive, '/beranda')
-            ->assertSee('Pimpinan / Atasan', escape: false);
+            ->assertSee('Pimpinan', escape: false);
     }
 
     /**
@@ -45,7 +45,7 @@ class AuthFrontendTest extends TestCase
         $response = $this->getAs(Role::HrStaff, '/beranda');
 
         $response->assertSee('Kelola Lowongan (Oprec)', escape: false);
-        $response->assertSee('Buku Induk (s/d 200)', escape: false);
+        $response->assertSee('Buku Induk Pegawai', escape: false);
         $response->assertSee('Distribusi Rekap di-ACC', escape: false);
         $response->assertDontSee('Manajemen Akun &amp; Peran', escape: false);
     }
@@ -59,7 +59,7 @@ class AuthFrontendTest extends TestCase
 
         $response->assertSee('Laporan &amp; ACC Seleksi', escape: false);
         $response->assertSee('Usulan &amp; ACC Pelatihan', escape: false);
-        $response->assertSee('Keamanan Akun &amp; MFA', escape: false);
+        $response->assertSee('Keamanan Akun', escape: false);
         $response->assertDontSee('Kelola Lowongan (Oprec)', escape: false);
         $response->assertDontSee('Proses Golongan &amp; Gaji Pokok', escape: false);
     }
@@ -86,7 +86,7 @@ class AuthFrontendTest extends TestCase
         $response->assertSee('Log Audit &amp; Akses Sensitif', escape: false);
         $response->assertSee('Manajemen Akun &amp; Peran', escape: false);
         $response->assertDontSee('Kelola Lowongan (Oprec)', escape: false);
-        $response->assertDontSee('Buku Induk (s/d 200)', escape: false);
+        $response->assertDontSee('Buku Induk Pegawai', escape: false);
     }
 
     /**

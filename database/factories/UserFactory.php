@@ -7,7 +7,6 @@ use App\Support\Role;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use PragmaRX\Google2FA\Google2FA;
 
 /**
  * @extends Factory<User>
@@ -38,13 +37,12 @@ class UserFactory extends Factory
     }
 
     /**
-     * Tetapkan peran RBAC tertentu beserta rahasia TOTP bila wajib MFA.
+     * Tetapkan peran RBAC tertentu.
      */
     public function role(Role $role): static
     {
         return $this->state(fn (array $attributes) => [
             'role' => $role,
-            'mfa_secret' => $role->requiresMfa() ? (new Google2FA)->generateSecretKey() : null,
         ]);
     }
 

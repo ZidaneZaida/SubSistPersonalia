@@ -1,6 +1,6 @@
 {{--
     CMP-10 SensitiveActionDialog — DESIGN.md Bagian 8.
-    Wajib untuk aksi ireversibel: ACC seleksi/pelatihan/rekap, terbit SK, reset MFA,
+    Wajib untuk aksi ireversibel: ACC seleksi/pelatihan/rekap, terbit SK,
     nonaktifkan akun. Tombol konfirmasi memakai label spesifik (bukan "OK"/"Submit").
     Varian destructive-confirm menaruh fokus awal pada tombol Batal.
 --}}

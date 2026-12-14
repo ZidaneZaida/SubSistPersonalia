@@ -1,7 +1,6 @@
 {{--
-    CMP-23 DataLedgerTable · varian financial — dokumen rekap 3 bulan.
+    CMP-23 DataLedgerTable · varian financial — dokumen rekap gaji bulanan.
     Nominal rata kanan, IBM Plex Mono + tabular numerals, total di kaki tabel.
-    Seluruh angka wajib bertanda [CONTOH FIKTIF] sampai KNF-02 disahkan.
 --}}
 @props([
     'columns' => [],
@@ -9,6 +8,7 @@
     'caption' => null,
     'totalLabel' => 'Total',
     'total' => null,
+    'fictional' => false,
 ])
 
 <div class="overflow-x-auto border border-line bg-card">
@@ -58,7 +58,7 @@
             <tfoot>
                 <tr class="bg-subtle font-semibold">
                     <td colspan="{{ count($columns) - 1 }}" class="border-b border-line px-3 py-2">
-                        {{ $totalLabel }} <span class="text-xs font-normal text-ink-secondary">[CONTOH FIKTIF]</span>
+                        {{ $totalLabel }}@if ($fictional) <span class="text-xs font-normal text-ink-secondary">[CONTOH FIKTIF]</span>@endif
                     </td>
                     <td class="border-b border-line px-3 py-2 text-right font-mono font-tabular">
                         {{ number_format((int) $total, 0, ',', '.') }}

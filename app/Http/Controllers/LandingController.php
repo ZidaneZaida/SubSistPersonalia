@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Modules\Onboarding\Support\DemoData;
+use App\Modules\Onboarding\Models\LowonganOprec;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 /**
@@ -14,12 +15,16 @@ use Illuminate\View\View;
 class LandingController extends Controller
 {
     /**
-     * Render landing page beserta tautan masuk dan portal Oprec.
+     * Render landing page beserta tautan masuk dan jumlah lowongan Oprec terbuka.
      */
     public function __invoke(): View
     {
+        $lowonganAktif = Schema::hasTable('lowongan_oprec')
+            ? LowonganOprec::query()->terbuka()->count()
+            : 0;
+
         return view('landing.index', [
-            'lowonganAktif' => count(DemoData::lowongan()),
+            'lowonganAktif' => $lowonganAktif,
         ]);
     }
 }

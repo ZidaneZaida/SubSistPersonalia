@@ -2,59 +2,122 @@
 
 namespace App\Modules\Onboarding\Http\Controllers;
 
-use App\Modules\Onboarding\Support\DemoData;
+use App\Modules\Governance\Services\AuditLogger;
+use App\Modules\Onboarding\Http\Requests\StoreLamaranRequest;
+use App\Modules\Onboarding\Models\LowonganOprec;
+use App\Modules\Onboarding\Models\PelamarOnboarding;
+use App\Support\Role;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Formulir lamaran publik untuk satu lowongan (SCR-ONB-02).
+ * Formulir lamaran publik untuk satu lowongan (SCR-ONB-02, FR-03..04).
  *
- * Unggahan berkas belum disimpan: penyimpanan PDF ke disk `private`
- * (5 MB, mimes:pdf) diimplementasikan pada Milestone M3.
+ * Unggahan CV & berkas PDF disimpan ke disk `private` (<= 5 MB), dan
+ * kualifikasi pendidikan disaring otomatis sesuai syarat lowongan.
  */
 class ApplicationController
 {
     /**
-     * Tampilkan formulir lamaran. Kode lowongan tak dikenal → 404.
+     * Tampilkan formulir lamaran. Kode lowongan tak dikenal atau tertutup -> 404.
      */
     public function create(string $lowongan): View|Response
     {
-        $data = DemoData::lowonganByKode($lowongan);
+        $vacancy = LowonganOprec::query()
+            ->with('divisi')
+            ->where('id_lowongan', $lowongan)
+            ->terbuka()
+            ->first();
 
-        abort_if($data === null, 404);
+        abort_if($vacancy === null, 404);
 
         return view('oprec.form-lamaran', [
-            'lowongan' => $data,
+            'lowongan' => $vacancy,
         ]);
     }
 
     /**
-     * Validasi isian lamaran tanpa menyimpan berkas.
+     * Simpan lamaran ke disk `private` dan jalankan saringan kualifikasi otomatis.
      */
-    public function store(Request $request, string $lowongan): RedirectResponse
+    public function store(StoreLamaranRequest $request, string $lowongan, AuditLogger $audit): RedirectResponse
     {
-        abort_if(DemoData::lowonganByKode($lowongan) === null, 404);
+        $vacancy = LowonganOprec::query()
+            ->where('id_lowongan', $lowongan)
+            ->terbuka()
+            ->first();
 
-        $validated = $request->validate([
-            'nama_lengkap' => ['required', 'string', 'max:150'],
-            'pendidikan' => ['required', 'string', 'in:SMA,SMK,D3,S1,S2'],
-            'cv' => ['required', 'file', 'mimes:pdf', 'max:5120'],
-            'berkas' => ['required', 'file', 'mimes:pdf', 'max:5120'],
-        ], [
-            'nama_lengkap.required' => 'Nama lengkap pelamar wajib diisi.',
-            'pendidikan.required' => 'Pendidikan terakhir wajib dipilih.',
-            'cv.required' => 'Curriculum Vitae (CV) wajib diunggah sebagai syarat lamaran.',
-            'cv.mimes' => 'CV harus berformat PDF.',
-            'cv.max' => 'Ukuran CV maksimal 5 MB.',
-            'berkas.required' => 'Berkas lamaran wajib diunggah.',
-            'berkas.mimes' => 'Berkas harus berformat PDF.',
-            'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
-        ]);
+        abort_if($vacancy === null, 404);
 
-        $request->session()->flash('status', 'CV dan berkas lamaran untuk lowongan '.$lowongan.' diterima sebagai draf. Pengiriman final aktif pada Milestone M3.');
+        $validated = $request->validated();
+        $cvPath = $request->file('cv')->store("onboarding/lamaran/{$vacancy->id_lowongan}", 'private');
+        $berkasPath = $request->file('berkas')->store("onboarding/lamaran/{$vacancy->id_lowongan}", 'private');
 
-        return redirect()->route('oprec.form', ['lowongan' => $lowongan]);
+        $meetsQualification = $vacancy->meetsQualification($validated['pendidikan']);
+        $authUser = $request->user();
+        $userId = $authUser !== null && $authUser->roleEnum() === Role::Applicant ? $authUser->id : null;
+
+        /** @var PelamarOnboarding $pelamar */
+        $pelamar = DB::transaction(function () use (
+            $vacancy,
+            $validated,
+            $cvPath,
+            $berkasPath,
+            $meetsQualification,
+            $userId
+        ): PelamarOnboarding {
+            $idPelamar = $this->nextApplicantId();
+
+            return PelamarOnboarding::query()->create([
+                'id_pelamar' => $idPelamar,
+                'id_lowongan' => $vacancy->id_lowongan,
+                'user_id' => $userId,
+                'nama_pelamar' => $validated['nama_lengkap'],
+                'pendidikan_pelamar' => $validated['pendidikan'],
+                'file_cv' => $cvPath,
+                'berkas_lamaran' => $berkasPath,
+                'tgl_lamar' => now()->toDateString(),
+                'status_administrasi' => $meetsQualification ? 'Menunggu' : 'Gagal',
+                'status_wawancara' => 'Belum',
+                'status_seleksi' => $meetsQualification ? 'Proses' : 'Gagal',
+                'status_acc_seleksi' => 'Pending',
+                // shortcut: default retensi 90 hari sampai kebijakan retensi UU PDP resmi ditetapkan.
+                'retensi_kedaluwarsa_pada' => $meetsQualification ? null : now()->addDays(90),
+            ]);
+        });
+
+        $audit->record(
+            tabelTerdampak: 'pelamar_onboarding',
+            idBaris: $pelamar->id_pelamar,
+            aksi: $meetsQualification ? 'LAMARAN_SUBMITTED' : 'SELEKSI_AUTO_GAGAL',
+            nilaiBaru: "lowongan:{$vacancy->id_lowongan}; status:{$pelamar->status_seleksi}",
+            actorLabel: $userId ? null : 'Pelamar Publik',
+        );
+
+        $flashMessage = $meetsQualification
+            ? "Lamaran {$pelamar->id_pelamar} untuk {$vacancy->id_lowongan} berhasil dikirim ke disk terenkripsi HRD."
+            : "Lamaran {$pelamar->id_pelamar} tercatat, namun otomatis dinyatakan Tidak Memenuhi Kualifikasi (syarat minimal {$vacancy->kualifikasi_pendidikan}). Berkas akan dihapus otomatis setelah 90 hari sesuai UU PDP.";
+
+        return redirect()
+            ->route('oprec.form', ['lowongan' => $vacancy->id_lowongan])
+            ->with($meetsQualification ? 'status' : 'error', $flashMessage);
+    }
+
+    /**
+     * Hasilkan ID pelamar berurutan per tahun (`PLM-YYYY-NNNN`).
+     */
+    private function nextApplicantId(): string
+    {
+        $prefix = 'PLM-'.now()->format('Y').'-';
+        $latest = PelamarOnboarding::query()
+            ->where('id_pelamar', 'like', $prefix.'%')
+            ->lockForUpdate()
+            ->orderByDesc('id_pelamar')
+            ->value('id_pelamar');
+
+        $seq = $latest !== null ? ((int) substr((string) $latest, strlen($prefix))) + 1 : 1;
+
+        return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
     }
 }

@@ -7,7 +7,6 @@
     title="Styleguide Komponen"
     role="sys_admin"
     role-label="Admin Sistem"
-    :mfa-verified="true"
     :breadcrumb="['Styleguide']"
 >
     <x-slot:sidebar>

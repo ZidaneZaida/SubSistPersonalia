@@ -1,8 +1,8 @@
 {{--
     Indeks layar untuk QA manual (hanya lokal/pengujian).
-    Menautkan seluruh SCR yang sudah dibangun beserta status guard-nya.
+    Menautkan seluruh SCR yang sudah dibangun beserta status guard-nya menggunakan data basis data nyata.
 --}}
-<x-layouts.app title="Indeks Layar (Dev)" :role="'sys_admin'" role-label="Admin Sistem" :mfa-verified="true" :breadcrumb="['Alat Pengembangan', 'Indeks Layar']">
+<x-layouts.app title="Indeks Layar (Dev)" :role="'sys_admin'" role-label="Admin Sistem" :breadcrumb="['Alat Pengembangan', 'Indeks Layar']">
     <x-slot:sidebar>
         <x-ui.sidebar-nav role="sys_admin" active="beranda" />
     </x-slot:sidebar>
@@ -34,7 +34,7 @@
             </div>
 
             <p class="text-xs text-ink-secondary">
-                Akun demo berasal dari <span class="font-mono">DemoUserSeeder</span>.
+                Akun awal berasal dari <span class="font-mono">DemoUserSeeder</span>.
                 Bila tombol gagal, jalankan <span class="font-mono">php artisan db:seed</span>.
             </p>
         </section>
@@ -42,11 +42,17 @@
         <section class="flex flex-col gap-3">
             <h3 class="border-b border-line pb-2 text-lg font-semibold">Tautan bertanda tangan</h3>
             <p class="text-sm text-ink-secondary">
-                SCR-ONB-07 hanya dapat dibuka melalui URL bertanda tangan:
+                SCR-ONB-07 hanya dapat dibuka melalui URL bertanda tangan setelah SK Penerimaan terbit:
             </p>
-            <a href="{{ $signedDossier }}" class="break-all font-mono text-xs text-brand underline underline-offset-2">
-                {{ $signedDossier }}
-            </a>
+            @if ($signedDossier)
+                <a href="{{ $signedDossier }}" class="break-all font-mono text-xs text-brand underline underline-offset-2">
+                    {{ $signedDossier }}
+                </a>
+            @else
+                <p class="text-xs text-ink-secondary">
+                    Belum ada SK Penerimaan yang diterbitkan. Terbitkan SK di <span class="font-mono">/onboarding/sk-penerimaan</span> untuk menghasilkan tautan bertanda tangan nyata.
+                </p>
+            @endif
         </section>
 
         <section class="flex flex-col gap-3">
@@ -74,8 +80,12 @@
                                 <td class="border-b border-line px-3 py-2">
                                     @php
                                         $url = match ($screen['route']) {
-                                            'oprec.form' => route('oprec.form', ['lowongan' => 'LWK-901']),
-                                            'pegawai.profil' => route('pegawai.profil', ['nip' => '9000001']),
+                                            'oprec.form' => $sampleLowongan
+                                                ? route('oprec.form', ['lowongan' => $sampleLowongan])
+                                                : route('oprec.index'),
+                                            'pegawai.profil' => $sampleNip
+                                                ? route('pegawai.profil', ['nip' => $sampleNip])
+                                                : route('pegawai.buku-induk'),
                                             default => route($screen['route']),
                                         };
                                     @endphp

@@ -1,35 +1,58 @@
 {{--
-    Beranda Pegawai: penugasan & sertifikasi milik sendiri (Akses Terbatas).
-    Tidak ada navigasi ke data pegawai lain.
+    Beranda Pegawai: penugasan Surat Tugas, sertifikasi, dan tautan profil Buku Induk pribadi (anti-IDOR).
 --}}
 
+@php
+    $nextTask = $metrics['employee_next_task'] ?? null;
+    $employeeNip = $metrics['employee_nip'] ?? null;
+    $hasProfile = (bool) ($metrics['employee_has_profile'] ?? false);
+@endphp
+
 <div class="grid gap-4 md:grid-cols-3">
-    <x-ui.summary-card label="Surat Tugas Aktif" value="1 Tugas" meta="Berlaku s/d 15/12/2026" />
-    <x-ui.summary-card label="Sertifikat Terverifikasi" value="3 Berkas" meta="PSDM — riwayat pelatihan" />
-    <x-ui.summary-card label="Pelatihan Diikuti" value="2 Kegiatan" meta="1 usulan menunggu ACC" />
+    <x-ui.summary-card
+        label="Surat Tugas Aktif"
+        :value="($metrics['employee_surat_tugas'] ?? 0).' Tugas'"
+        meta="Menunggu sertifikat / unggah ulang"
+    />
+    <x-ui.summary-card
+        label="Sertifikat Terverifikasi"
+        :value="($metrics['employee_sertifikat_lulus'] ?? 0).' Berkas'"
+        meta="Status Lulus di Buku Induk"
+    />
+    <x-ui.summary-card
+        label="Total Pelatihan Diikuti"
+        :value="($metrics['employee_pelatihan_total'] ?? 0).' Kegiatan'"
+        meta="Riwayat PSDM PT ABC"
+    />
 </div>
 
 <section class="flex flex-col gap-4 border border-line bg-card p-4">
-    <h3 class="text-base font-semibold">Penugasan Terdekat</h3>
+    <h3 class="text-base font-semibold">Penugasan Pelatihan Terbaru</h3>
 
-    <dl class="grid gap-3 text-sm sm:grid-cols-2">
-        <div>
-            <dt class="text-xs text-ink-secondary">Nomor Surat Tugas</dt>
-            <dd class="font-mono font-tabular">ST-DEMO-0001</dd>
-        </div>
-        <div>
-            <dt class="text-xs text-ink-secondary">Kegiatan</dt>
-            <dd>Pendampingan Pelatihan Internal</dd>
-        </div>
-        <div>
-            <dt class="text-xs text-ink-secondary">Periode</dt>
-            <dd class="font-mono font-tabular">01/12/2026 – 15/12/2026</dd>
-        </div>
-        <div>
-            <dt class="text-xs text-ink-secondary">Status</dt>
-            <dd><x-ui.status-badge status="Aktif" /></dd>
-        </div>
-    </dl>
+    @if ($nextTask)
+        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+                <dt class="text-xs text-ink-secondary">Nomor Surat Tugas</dt>
+                <dd class="font-mono font-tabular">{{ $nextTask->no_surat_tugas }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-ink-secondary">Program Pelatihan</dt>
+                <dd>{{ $nextTask->usulan_program_pelatihan }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-ink-secondary">Tanggal Pelaksanaan</dt>
+                <dd class="font-mono font-tabular">{{ \Carbon\Carbon::parse($nextTask->tgl_pelatihan)->format('d/m/Y') }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-ink-secondary">Status Sertifikat</dt>
+                <dd><x-ui.status-badge :status="$nextTask->status_kelulusan" /></dd>
+            </div>
+        </dl>
+    @else
+        <p class="text-sm text-ink-secondary">
+            Belum ada Surat Tugas pelatihan aktif untuk NIP Anda ({{ $employeeNip ?? '—' }}).
+        </p>
+    @endif
 
     <div class="flex flex-wrap gap-3">
         <x-ui.action-button :href="route('psdm.surat-tugas')">
@@ -40,12 +63,14 @@
             Unggah Bukti &amp; Sertifikat
         </x-ui.action-button>
 
-        <x-ui.action-button href="{{ route('akun.keamanan') }}" variant="secondary">
-            Periksa Keamanan Akun
+        @if ($hasProfile && $employeeNip)
+            <x-ui.action-button :href="route('pegawai.profil', ['nip' => $employeeNip])" variant="secondary">
+                Profil Buku Induk Saya
+            </x-ui.action-button>
+        @endif
+
+        <x-ui.action-button :href="route('akun.keamanan')" variant="secondary">
+            Keamanan Akun
         </x-ui.action-button>
     </div>
 </section>
-
-<p class="text-xs text-ink-secondary">
-    Data penugasan di atas adalah [CONTOH FIKTIF] sampai modul PSDM terhubung.
-</p>

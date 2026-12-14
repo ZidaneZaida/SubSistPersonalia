@@ -1,12 +1,11 @@
 {{--
     SCR-CORE-01 — Beranda Operasional adaptif peran.
-    Berisi antrean kerja nyata per peran, tanpa grafik hiasan (DESIGN.md Bagian 3.1).
-    Seluruh angka bertanda [CONTOH FIKTIF] sampai modul domain terhubung (M3–M9).
+    Berisi antrean kerja nyata per peran yang dibaca langsung dari basis data.
 --}}
 @php
     $headings = [
         'hr_staff' => 'Antrean Kerja Operasional — Bagian Personalia (HRD)',
-        'executive' => 'Antrean Persetujuan Resmi (ACC) — Pimpinan / Atasan',
+        'executive' => 'Antrean Persetujuan Resmi (ACC) — Pimpinan',
         'payroll_staff' => 'Rekap Siap Diarsipkan — Bagian Penggajian',
         'sys_admin' => 'Pemantauan Keamanan — Admin Sistem',
         'employee' => 'Penugasan & Sertifikasi Saya — Pegawai',
@@ -18,7 +17,6 @@
     title="Beranda Operasional"
     :role="$role"
     :role-label="$roleLabel"
-    :mfa-verified="true"
     :breadcrumb="['Beranda Operasional']"
 >
     <x-slot:sidebar>

@@ -1,14 +1,12 @@
 {{--
-    SCR-KOM-01 — Referensi SK Jabatan (Dok. 10) & Skala Golongan.
-    Menampilkan matriks Gaji Pokok (Pendidikan x Masa Kerja), referensi
-    Tunjangan Jabatan per Tingkatan Jabatan, serta simulator interaktif.
+    SCR-KOM-01 — Referensi SK Jabatan (Dok. 10) & Matriks Skala Golongan 1 Bulan.
+    Menyediakan CRUD referensi bagi HRD; baca-saja bagi Pimpinan.
 --}}
 <x-layouts.app
     title="SK Jabatan & Golongan"
     :role="$role"
     :role-label="$roleLabel"
-    :mfa-verified="true"
-    :breadcrumb="['Beranda', 'Modul Kompensasi', 'Referensi SK Jabatan & Golongan']"
+    :breadcrumb="['Beranda', 'Kompensasi', 'Referensi SK Jabatan & Golongan']"
 >
     <x-slot:sidebar>
         <x-ui.sidebar-nav :role="$role" active="kompensasi.referensi" />
@@ -18,159 +16,143 @@
         <x-ui.step-bar :steps="$tahapan" :current="1" />
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-xl font-semibold">Referensi SK Jabatan (Dok. 10) &amp; Matriks Golongan</h2>
+            <h2 class="text-xl font-semibold">Referensi SK Jabatan (Dok. 10) &amp; Skala Golongan</h2>
 
-            @if ($role !== 'hr_staff')
+            @if (! $isHr)
                 <x-ui.status-badge status="Terkunci" />
             @endif
         </div>
 
+        @if (session('status'))
+            <x-ui.toast variant="info" :message="session('status')" />
+        @endif
+
+        <div class="border border-line-strong bg-card p-6">
+            <x-ui.company-kop
+                document-title="DAFTAR REFERENSI SK JABATAN & SKALA GOLONGAN"
+                subtitle="Dok. 10 — Acuan Gaji Pokok per Golongan & Tunjangan Jabatan per Divisi (1 Bulan)"
+            />
+        </div>
+
         <p class="text-sm text-ink-secondary">
-            Gaji pokok diturunkan otomatis dari kombinasi <strong>Pendidikan</strong> dan <strong>Lama Masa Kerja</strong>,
-            sedangkan tunjangan jabatan mengikuti <strong>Tingkatan Jabatan</strong> pada SK Jabatan resmi.
+            Pendidikan menentukan golongan awal (<strong>SMA/SMK = 1A</strong>, <strong>D3 = 2A</strong>, <strong>S1 = 3A</strong>, <strong>S2 = 4A</strong>) dan setiap
+            <strong>1 tahun masa kerja</strong> menaikkan golongan <strong>1 tingkat</strong> berurutan hingga <strong>4D</strong>; tunjangan jabatan mengikuti <strong>SK Jabatan</strong> per divisi (0 untuk non-struktural).
         </p>
 
         <section class="flex flex-col gap-3">
-            <h3 class="text-base font-semibold">1. Matriks Golongan &amp; Gaji Pokok (Pendidikan × Lama Masa Kerja)</h3>
+            <h3 class="text-base font-semibold">1. Matriks Skala Golongan &amp; Gaji Pokok (1 Bulan)</h3>
 
-            <x-ui.ledger-table
-                caption="Matriks skala gaji pokok per pendidikan dan lama masa kerja"
-                :summary="'Total '.count($skala).' golongan aktif • Nominal [CONTOH FIKTIF] (standar industri sementara sebelum KNF-02 disahkan).'"
-                :columns="[
-                    'pendidikan' => ['label' => 'Pendidikan'],
-                    'rentang_masa_kerja' => ['label' => 'Lama Masa Kerja'],
-                    'kode' => ['label' => 'Kode Gol.', 'mono' => true],
-                    'gaji_pokok' => ['label' => 'Gaji Pokok / Bln (Rp)', 'align' => 'right', 'mono' => true],
-                    'gaji_pokok_3bln' => ['label' => 'Akumulasi 3 Bln (Rp)', 'align' => 'right', 'mono' => true],
-                    'status' => ['label' => 'Status'],
-                ]"
-                :rows="collect($skala)->map(fn ($row) => [
-                    'pendidikan' => $row['pendidikan'],
-                    'rentang_masa_kerja' => $row['rentang_masa_kerja'],
-                    'kode' => $row['kode'],
-                    'gaji_pokok' => number_format($row['gaji_pokok'], 0, ',', '.'),
-                    'gaji_pokok_3bln' => number_format($row['gaji_pokok_3bln'], 0, ',', '.'),
-                    'status' => $row['status'],
-                ])->all()"
-            />
+            <div class="overflow-x-auto border border-line bg-card">
+                <table class="w-full border-collapse text-sm">
+                    <caption class="sr-only">Matriks skala gaji pokok per kode golongan dan pendidikan awal</caption>
+                    <thead>
+                        <tr class="bg-subtle text-left">
+                            <th scope="col" class="border-b border-line px-3 py-2 font-medium">Kode Gol.</th>
+                            <th scope="col" class="border-b border-line px-3 py-2 font-medium">Pendidikan Awal</th>
+                            <th scope="col" class="border-b border-line px-3 py-2 text-right font-medium">Gaji Pokok / Bln (Rp)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($skala as $row)
+                            <tr>
+                                <td class="border-b border-line px-3 py-2 font-mono">{{ $row->kode_golongan }}</td>
+                                <td class="border-b border-line px-3 py-2">{{ $row->pendidikan_acuan }}</td>
+                                <td class="border-b border-line px-3 py-2 text-right font-mono font-tabular">{{ number_format((float) $row->gaji_pokok_golongan, 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($isHr)
+                <form method="POST" action="{{ route('kompensasi.referensi.golongan.store') }}" class="grid gap-3 border border-line bg-card p-4 md:grid-cols-2 lg:grid-cols-4" novalidate>
+                    @csrf
+                    <x-ui.text-input
+                        name="kode_golongan"
+                        label="Kode Gol."
+                        maxlength="5"
+                        :value="old('kode_golongan')"
+                        :error="$errors->first('kode_golongan')"
+                        tooltip="Kode tingkat golongan resmi (1A sampai 4D)."
+                        mono
+                        required
+                    />
+                    <x-ui.select-field
+                        name="pendidikan_acuan"
+                        label="Pendidikan Awal"
+                        :options="['SMA/SMK' => 'SMA/SMK', 'D3' => 'D3', 'S1' => 'S1', 'S2' => 'S2']"
+                        :selected="old('pendidikan_acuan')"
+                        :error="$errors->first('pendidikan_acuan')"
+                        required
+                    />
+                    <x-ui.text-input
+                        name="gaji_pokok_golongan"
+                        label="Gaji Pokok / Bln"
+                        type="number"
+                        step="1000"
+                        :value="old('gaji_pokok_golongan')"
+                        :error="$errors->first('gaji_pokok_golongan')"
+                        mono
+                        required
+                    />
+                    <div class="flex items-end">
+                        <x-ui.action-button type="submit" variant="secondary">Simpan Skala Golongan</x-ui.action-button>
+                    </div>
+                </form>
+            @endif
         </section>
 
         <section class="flex flex-col gap-3">
-            <h3 class="text-base font-semibold">2. Referensi SK Jabatan &amp; Tunjangan per Tingkatan Jabatan (Dok. 10)</h3>
+            <h3 class="text-base font-semibold">2. Referensi SK Jabatan &amp; Tunjangan Jabatan (Dok. 10)</h3>
 
-            <x-ui.ledger-table
-                caption="Daftar SK Jabatan, tingkatan jabatan, dan nominal tunjangan"
-                :summary="'Total '.count($jabatan).' SK Jabatan aktif (Tingkat 1–4) • Nominal [CONTOH FIKTIF].'"
-                :columns="[
-                    'no_sk' => ['label' => 'No. SK Jabatan', 'mono' => true],
-                    'jabatan' => ['label' => 'Nama Jabatan'],
-                    'tingkatan' => ['label' => 'Tingkatan Jabatan'],
-                    'tunjangan_bln' => ['label' => 'Tunjangan / Bln (Rp)', 'align' => 'right', 'mono' => true],
-                    'tunjangan_3bln' => ['label' => 'Tunjangan 3 Bln (Rp)', 'align' => 'right', 'mono' => true],
-                    'status' => ['label' => 'Status'],
-                ]"
-                :rows="collect($jabatan)->map(fn ($row) => [
-                    'no_sk' => $row['no_sk'],
-                    'jabatan' => $row['jabatan'],
-                    'tingkatan' => $row['tingkatan'],
-                    'tunjangan_bln' => number_format($row['tunjangan_bln'], 0, ',', '.'),
-                    'tunjangan_3bln' => number_format($row['tunjangan_3bln'], 0, ',', '.'),
-                    'status' => $row['status'],
-                ])->all()"
-            />
-        </section>
-
-        <section
-            class="flex flex-col gap-4 border border-line bg-card p-4"
-            data-compensation-simulator
-            data-golongan-matrix="{{ json_encode($skala, JSON_THROW_ON_ERROR) }}"
-            data-jabatan-matrix="{{ json_encode($jabatan, JSON_THROW_ON_ERROR) }}"
-        >
-            <div>
-                <h3 class="text-base font-semibold">Simulasi Perhitungan Gaji Pokok &amp; Tunjangan Jabatan</h3>
-                <p class="text-xs text-ink-secondary">
-                    Ubah pendidikan, lama masa kerja, dan jabatan untuk menguji hasil penetapan golongan serta total 3 bulan secara langsung [CONTOH FIKTIF].
-                </p>
-            </div>
-
-            <div class="grid gap-4 md:grid-cols-3">
-                <div class="flex flex-col gap-1.5">
-                    <label for="sim-pendidikan" class="text-sm font-medium">Pendidikan Terakhir</label>
-                    <select id="sim-pendidikan" data-sim-pendidikan class="min-h-11 border border-line bg-card px-3 text-sm">
-                        <option value="SMA/SMK">SMA/SMK</option>
-                        <option value="D3">D3</option>
-                        <option value="S1" selected>S1</option>
-                        <option value="S2">S2</option>
-                    </select>
-                </div>
-
-                <div class="flex flex-col gap-1.5">
-                    <label for="sim-masa-kerja" class="text-sm font-medium">Lama Masa Kerja (Tahun)</label>
-                    <input
-                        id="sim-masa-kerja"
-                        data-sim-masa-kerja
-                        type="number"
-                        min="0"
-                        max="40"
-                        value="4"
-                        class="min-h-11 border border-line bg-card px-3 font-mono font-tabular text-sm"
-                    >
-                </div>
-
-                <div class="flex flex-col gap-1.5">
-                    <label for="sim-jabatan" class="text-sm font-medium">Jabatan &amp; Tingkatan</label>
-                    <select id="sim-jabatan" data-sim-jabatan class="min-h-11 border border-line bg-card px-3 text-sm">
-                        @foreach ($jabatan as $item)
-                            <option value="{{ $item['jabatan'] }}" @selected($item['jabatan'] === 'Koordinator Operasional')>
-                                {{ $item['jabatan'] }} ({{ $item['tingkatan'] }})
-                            </option>
+            <div class="overflow-x-auto border border-line bg-card">
+                <table class="w-full border-collapse text-sm">
+                    <caption class="sr-only">Daftar SK Jabatan, divisi, dan tunjangan bulanan</caption>
+                    <thead>
+                        <tr class="bg-subtle text-left">
+                            <th scope="col" class="border-b border-line px-3 py-2 font-medium">ID Jabatan</th>
+                            <th scope="col" class="border-b border-line px-3 py-2 font-medium">Divisi</th>
+                            <th scope="col" class="border-b border-line px-3 py-2 font-medium">No. SK Jabatan</th>
+                            <th scope="col" class="border-b border-line px-3 py-2 font-medium">Nama Jabatan</th>
+                            <th scope="col" class="border-b border-line px-3 py-2 text-right font-medium">Tunjangan / Bln (Rp)</th>
+                            <th scope="col" class="border-b border-line px-3 py-2 font-medium">Berlaku</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($jabatan as $row)
+                            <tr>
+                                <td class="border-b border-line px-3 py-2 font-mono">{{ $row->id_jabatan }}</td>
+                                <td class="border-b border-line px-3 py-2">{{ $row->divisi?->nama_divisi ?? $row->id_divisi }}</td>
+                                <td class="border-b border-line px-3 py-2 font-mono text-xs">{{ $row->no_sk_jabatan }}</td>
+                                <td class="border-b border-line px-3 py-2 font-medium">{{ $row->nama_jabatan }}</td>
+                                <td class="border-b border-line px-3 py-2 text-right font-mono font-tabular">{{ number_format((float) $row->nominal_tunjangan_jabatan, 0, ',', '.') }}</td>
+                                <td class="border-b border-line px-3 py-2 font-mono text-xs">{{ $row->tgl_berlaku->format('d/m/Y') }}</td>
+                            </tr>
                         @endforeach
-                    </select>
-                </div>
+                    </tbody>
+                </table>
             </div>
 
-            <dl class="grid gap-3 border-t border-line pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                    <dt class="text-xs text-ink-secondary">Golongan Terpilih</dt>
-                    <dd class="font-mono font-semibold" data-sim-out="golongan">3B (3–5 tahun)</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-secondary">Gaji Pokok / Bln → 3 Bln</dt>
-                    <dd class="font-mono font-tabular">
-                        <span data-sim-out="gaji_pokok_bln">Rp5.400.000</span> →
-                        <span class="font-semibold" data-sim-out="gaji_pokok_3bln">Rp16.200.000</span>
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-secondary">Tingkatan &amp; Tunjangan 3 Bln</dt>
-                    <dd class="font-mono font-tabular">
-                        <span data-sim-out="tingkatan">Tingkat 2 — Supervisor / Koordinator</span>
-                        (<span data-sim-out="no_sk">SK/JBT/2026/003</span>) •
-                        <span data-sim-out="tunjangan_bln">Rp1.250.000</span>/bln →
-                        <span class="font-semibold" data-sim-out="tunjangan_3bln">Rp3.750.000</span>
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-secondary">Estimasi Total 3 Bulan</dt>
-                    <dd class="font-mono font-tabular text-base font-semibold text-brand" data-sim-out="total_3bln">
-                        Rp19.950.000
-                    </dd>
-                </div>
-            </dl>
+            @if ($isHr)
+                <form method="POST" action="{{ route('kompensasi.referensi.jabatan.store') }}" class="grid gap-3 border border-line bg-card p-4 md:grid-cols-3 lg:grid-cols-7" novalidate>
+                    @csrf
+                    <x-ui.text-input name="id_jabatan" label="ID Jabatan" maxlength="10" :value="old('id_jabatan')" :error="$errors->first('id_jabatan')" mono required />
+                    <x-ui.select-field name="id_divisi" label="Divisi" :options="$divisiOptions" :selected="old('id_divisi')" :error="$errors->first('id_divisi')" required />
+                    <x-ui.text-input name="no_sk_jabatan" label="No. SK Jabatan" maxlength="30" :value="old('no_sk_jabatan')" :error="$errors->first('no_sk_jabatan')" mono required />
+                    <x-ui.text-input name="nama_jabatan" label="Nama Jabatan" maxlength="50" :value="old('nama_jabatan')" :error="$errors->first('nama_jabatan')" required />
+                    <x-ui.text-input name="nominal_tunjangan_jabatan" label="Tunjangan / Bln" type="number" step="1000" :value="old('nominal_tunjangan_jabatan')" :error="$errors->first('nominal_tunjangan_jabatan')" mono required />
+                    <x-ui.text-input name="tgl_berlaku" label="Tgl Berlaku" type="date" :value="old('tgl_berlaku', now()->toDateString())" :error="$errors->first('tgl_berlaku')" required />
+                    <div class="flex items-end">
+                        <x-ui.action-button type="submit" variant="secondary">Simpan SK Jabatan</x-ui.action-button>
+                    </div>
+                </form>
+            @endif
         </section>
 
-        @if ($role === 'hr_staff')
-            <div class="flex flex-wrap gap-3">
-                <x-ui.sensitive-dialog
-                    id="dlg-sk-jabatan"
-                    title="Tambah SK Jabatan Baru?"
-                    description="SK Jabatan dan Tingkatan Jabatan menjadi rujukan perhitungan tunjangan. Verifikasi nomor dan kode jabatan sebelum disimpan."
-                    confirm-label="Simpan SK Jabatan"
-                    trigger-label="Tambah SK Jabatan Baru"
-                />
-
-                <x-ui.action-button :href="route('kompensasi.gaji-pokok')" variant="secondary">
-                    Lanjut ke Proses Gaji Pokok
+        @if ($isHr)
+            <div>
+                <x-ui.action-button :href="route('kompensasi.gaji-pokok')">
+                    Lanjut ke Proses Gaji Pokok Bulanan
                 </x-ui.action-button>
             </div>
         @endif

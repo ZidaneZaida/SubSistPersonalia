@@ -17,6 +17,18 @@
         'Terkunci' => ['text-locked-text bg-locked-bg', 'lock'],
         'Aktif' => ['text-success-text bg-success-bg', 'dot'],
         'Nonaktif' => ['text-draft-text bg-draft-bg', 'slash'],
+        'Buka' => ['text-success-text bg-success-bg', 'dot'],
+        'Tutup' => ['text-draft-text bg-draft-bg', 'slash'],
+        'Proses' => ['text-pending-text bg-pending-bg', 'circle'],
+        'Pending' => ['text-pending-text bg-pending-bg', 'circle'],
+        'ACC' => ['text-approved-text bg-approved-bg', 'check-square'],
+        'Tolak' => ['text-danger-text bg-danger-bg', 'cross'],
+        'Gagal' => ['text-danger-text bg-danger-bg', 'cross'],
+        'Ditolak' => ['text-danger-text bg-danger-bg', 'cross'],
+        'Unggah Ulang' => ['text-warning-text bg-warning-bg', 'triangle'],
+        'Diajukan' => ['text-pending-text bg-pending-bg', 'circle'],
+        'Revisi' => ['text-warning-text bg-warning-bg', 'triangle'],
+        'Ditarik' => ['text-danger-text bg-danger-bg', 'slash'],
     ];
 
     [$tone, $icon] = $map[$status] ?? ['text-ink-secondary bg-subtle', 'square'];

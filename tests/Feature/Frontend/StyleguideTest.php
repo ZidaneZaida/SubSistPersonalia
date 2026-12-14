@@ -27,7 +27,7 @@ class StyleguideTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Masuk ke Sistem', escape: false);
-        $response->assertSee('Email Perusahaan', escape: false);
+        $response->assertSee('Email atau NIP', escape: false);
         $response->assertSee('Minimal 12 karakter (OWASP ASVS L2).', escape: false);
         $response->assertSee('name="_token"', escape: false);
     }

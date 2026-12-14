@@ -9,14 +9,14 @@ use Illuminate\Testing\TestResponse;
 
 /**
  * Bantuan bersama untuk test layar frontend: membuat akun per peran dan
- * membuka layar sebagai peran tersebut dengan MFA sudah terverifikasi.
+ * membuka layar sebagai peran tersebut.
  */
 trait ActsAsRole
 {
     use RefreshDatabase;
 
     /**
-     * Buat pengguna dengan peran tertentu (rahasia TOTP terisi bila wajib MFA).
+     * Buat pengguna dengan peran tertentu.
      */
     protected function userWithRole(Role $role): User
     {
@@ -24,12 +24,11 @@ trait ActsAsRole
     }
 
     /**
-     * Buka path sebagai peran tertentu dengan sesi MFA terverifikasi.
+     * Buka path sebagai peran tertentu dengan sesi terautentikasi.
      */
     protected function getAs(Role $role, string $path): TestResponse
     {
         return $this->actingAs($this->userWithRole($role))
-            ->withSession(['mfa_verified' => true])
             ->get($path);
     }
 }
